@@ -1,0 +1,31 @@
+{
+  "_aviso": "Histórico de EXEMPLO do painel de ocupação (Figma 27:1114). Percentual de salas em uso em cada dia e horário do mês; null = sem aulas.",
+  "meses": {
+    "2026-11": {
+      "ocupacaoMedia": 71,
+      "variacao": 4,
+      "conflitosEvitados": 12,
+      "fantasmasLiberadas": 23,
+      "problemasReportados": 9,
+      "problemasAbertos": 3,
+      "horarios": ["07:30", "09:20", "11:00", "13:30", "15:20", "17:10", "19:00", "20:50"],
+      "dias": [
+        { "dia": "Seg", "nome": "Segunda", "uso": [78, 85, 40, 30, 35, 20, 92, 70] },
+        { "dia": "Ter", "nome": "Terça",   "uso": [80, 88, 45, 35, 30, 25, 95, 74] },
+        { "dia": "Qua", "nome": "Quarta",  "uso": [75, 90, 42, 28, 33, 22, 90, 68] },
+        { "dia": "Qui", "nome": "Quinta",  "uso": [82, 86, 50, 40, 38, 30, 97, 78] },
+        { "dia": "Sex", "nome": "Sexta",   "uso": [60, 65, 35, 20, 18, 10, 70, 45] },
+        { "dia": "Sáb", "nome": "Sábado",  "uso": [55, 50, 20, null, null, null, null, null] }
+      ],
+      "ranking": [
+        { "sala": "G-108", "uso": 94 },
+        { "sala": "A-102", "uso": 91 },
+        { "sala": "B-204", "uso": 88 },
+        { "sala": "C-301", "uso": 76 },
+        { "sala": "E-210", "uso": 64 },
+        { "sala": "D-110", "uso": 51 },
+        { "sala": "F-Lab 2", "uso": 43 }
+      ]
+    }
+  }
+}

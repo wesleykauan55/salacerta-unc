@@ -1,0 +1,289 @@
+{
+  "_aviso": "Dados de EXEMPLO para o protótipo. Substituir pelo levantamento real das salas da UnC Mafra.",
+  "blocos": {
+    "A": {
+      "cor": "var(--bloco-a)",
+      "observacao": "Entrada principal (ponto 01) e auditório"
+    },
+    "B": {},
+    "C": {},
+    "D": {},
+    "E": {},
+    "F": {
+      "observacao": "Cantina"
+    },
+    "G": {
+      "observacao": "Pontos 13 e 14 do mapa"
+    }
+  },
+  "salas": [
+    {
+      "id": "A-102",
+      "bloco": "A",
+      "andar": 1,
+      "tipo": "Sala de aula",
+      "capacidade": 50,
+      "recursos": [
+        "projetor",
+        "ar"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "A-105",
+      "bloco": "A",
+      "andar": 1,
+      "tipo": "Sala de aula",
+      "capacidade": 50,
+      "recursos": [
+        "projetor",
+        "ar"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "Auditório",
+      "bloco": "A",
+      "andar": 0,
+      "tipo": "Auditório",
+      "capacidade": 120,
+      "recursos": [
+        "projetor",
+        "ar",
+        "som"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "Biblioteca 2",
+      "bloco": "A",
+      "andar": 0,
+      "tipo": "Sala de estudo",
+      "capacidade": 6,
+      "recursos": [],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "B-201",
+      "bloco": "B",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 45,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "B-202",
+      "bloco": "B",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 45,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "B-204",
+      "bloco": "B",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 45,
+      "recursos": [
+        "projetor",
+        "ar"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "B-205",
+      "bloco": "B",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 40,
+      "recursos": [
+        "ar"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "B-208",
+      "bloco": "B",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 40,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "C-110",
+      "bloco": "C",
+      "andar": 1,
+      "tipo": "Sala de estudo",
+      "capacidade": 12,
+      "recursos": [
+        "ar"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "C-115",
+      "bloco": "C",
+      "andar": 1,
+      "tipo": "Sala de aula",
+      "capacidade": 35,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": true,
+      "manutencao": true,
+      "problema": {
+        "recurso": "ar",
+        "descricao": "Ar-condicionado",
+        "detalhe": "manutenção até sexta"
+      }
+    },
+    {
+      "id": "C-205",
+      "bloco": "C",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 30,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "C-301",
+      "bloco": "C",
+      "andar": 3,
+      "tipo": "Laboratório",
+      "capacidade": 30,
+      "recursos": [
+        "projetor",
+        "computadores",
+        "ar"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "D-110",
+      "bloco": "D",
+      "andar": 1,
+      "tipo": "Sala de aula",
+      "capacidade": 55,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "E-205",
+      "bloco": "E",
+      "andar": 2,
+      "tipo": "Sala de estudo",
+      "capacidade": 20,
+      "recursos": [
+        "ar"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "E-210",
+      "bloco": "E",
+      "andar": 2,
+      "tipo": "Sala de aula",
+      "capacidade": 60,
+      "recursos": [
+        "projetor",
+        "ar"
+      ],
+      "acessivel": false,
+      "manutencao": false
+    },
+    {
+      "id": "F-Lab 2",
+      "bloco": "F",
+      "andar": 0,
+      "tipo": "Laboratório",
+      "capacidade": 28,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "G-101",
+      "bloco": "G",
+      "andar": 0,
+      "tipo": "Laboratório",
+      "capacidade": 30,
+      "recursos": [
+        "projetor",
+        "computadores",
+        "ar"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "G-108",
+      "bloco": "G",
+      "andar": 0,
+      "porta": "2ª porta à esquerda",
+      "tipo": "Sala de aula",
+      "capacidade": 45,
+      "recursos": [
+        "projetor",
+        "ar"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "G-112",
+      "bloco": "G",
+      "andar": 0,
+      "tipo": "Sala de aula",
+      "capacidade": 35,
+      "recursos": [
+        "projetor",
+        "ar"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    },
+    {
+      "id": "G-115",
+      "bloco": "G",
+      "andar": 0,
+      "tipo": "Sala de aula",
+      "capacidade": 40,
+      "recursos": [
+        "projetor"
+      ],
+      "acessivel": true,
+      "manutencao": false
+    }
+  ]
+}

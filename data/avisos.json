@@ -1,0 +1,38 @@
+{
+  "_aviso": "Avisos de EXEMPLO (textos do Figma). 'disciplina' liga o aviso às aulas do aluno; alerta-geral vale para todos. 'lidoPor' guarda quem já leu. O aviso 'Sala alterada' NÃO está aqui: ele é criado ao vivo quando a coordenação realoca a turma. \"reposicao\" é a data da aula de reposição (tela Avisos: \"Reposição 11/12\").",
+  "avisos": [
+    {
+      "id": 1,
+      "tipo": "alerta-geral",
+      "titulo": "Falta de energia no Bloco D até 10h",
+      "texto": "Aulas das 07:30 foram para o Bloco E",
+      "turma": null,
+      "criadoEm": "2026-12-02T07:02",
+      "lidoPor": []
+    },
+    {
+      "id": 2,
+      "tipo": "cancelada",
+      "titulo": "Aula cancelada",
+      "texto": "Redes de Computadores · reposição 11/12",
+      "disciplina": "Redes de Computadores",
+      "turma": "5º SI",
+      "reserva": 5,
+      "reposicao": "2026-12-11",
+      "criadoEm": "2026-12-02T06:40",
+      "lidoPor": []
+    },
+    {
+      "id": 3,
+      "tipo": "atraso",
+      "titulo": "Prof. Marcelo atrasa 15 min",
+      "texto": "Desafio de Inovação · 09:20",
+      "disciplina": "Desafio de Inovação",
+      "turma": "2º SI",
+      "reserva": 3,
+      "minutos": 15,
+      "criadoEm": "2026-12-01T21:10",
+      "lidoPor": []
+    }
+  ]
+}

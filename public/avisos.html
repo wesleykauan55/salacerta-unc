@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avisos · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+       <div class="avisos-tela" id="lista">
+        <h1 class="pagina-titulo">Avisos</h1>
+        <p class="pagina-sub" id="subtitulo"></p>
+
+        <!-- Filtro: todos, só das minhas aulas ou só do campus -->
+        <div class="segmentos segmentos--cheio" role="group" aria-label="Filtrar avisos" id="filtros">
+          <button class="segmento" type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+          <button class="segmento" type="button" data-filtro="aulas" aria-pressed="false">Minhas aulas</button>
+          <button class="segmento" type="button" data-filtro="campus" aria-pressed="false">Campus</button>
+        </div>
+
+        <!-- Alertas gerais (campus) -->
+        <ul class="alertas-gerais" id="alertas"></ul>
+
+        <!-- Avisos das aulas -->
+        <section class="card avisos-card" aria-label="Avisos das aulas" id="card-aulas">
+          <ul id="avisos-aulas"></ul>
+        </section>
+
+        <!-- Calendário acadêmico -->
+        <h2 class="calendario-titulo">Calendário acadêmico</h2>
+        <ul class="datas" id="datas"></ul>
+       </div>
+
+       <!-- Modo professor: avisar a turma — Figma 27:2073 -->
+       <form class="avisar" id="avisar" novalidate hidden>
+         <a class="voltar" href="sala.html?id=B-204" id="voltar">
+           <span class="voltar-circulo" aria-hidden="true"><img src="assets/icones/voltar-cinza.svg" width="18" height="18" alt=""></span>
+           Voltar
+         </a>
+         <h1 class="pagina-titulo">Avisar turma</h1>
+         <p class="pagina-sub" id="avisar-professor"></p>
+
+         <label class="avisar-rotulo" for="turma">TURMA</label>
+         <div class="turma-escolha">
+           <span class="losango" id="turma-losango" aria-hidden="true"></span>
+           <div>
+             <strong id="turma-nome"></strong>
+             <span id="turma-info"></span>
+           </div>
+           <img src="assets/icones/chevron-baixo.svg" alt="">
+           <select id="turma"></select>
+         </div>
+         <p class="avisar-vazio" id="avisar-vazio" hidden>Você não tem aulas nos próximos dias.</p>
+
+         <p class="avisar-rotulo" id="tipo-rotulo">TIPO DE AVISO</p>
+         <fieldset class="alternativas tipos" aria-labelledby="tipo-rotulo" id="tipos">
+           <label class="alternativa">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM12 7.5V12l3 2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             Vou atrasar
+             <input class="radio" type="radio" name="tipo" value="atraso" checked>
+           </label>
+           <label class="alternativa">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             Aula cancelada
+             <input class="radio" type="radio" name="tipo" value="cancelada">
+           </label>
+           <label class="alternativa">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 4.5h3.5A1.5 1.5 0 0 1 18 6v15M3 21h18M13 4.5v16.5l-7-1.2V6.1a1.5 1.5 0 0 1 1.2-1.5zM10.5 12.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             Mudar de sala
+             <input class="radio" type="radio" name="tipo" value="sala">
+           </label>
+         </fieldset>
+
+         <!-- "Vou atrasar": quanto tempo -->
+         <div id="bloco-tempo">
+           <p class="avisar-rotulo">QUANTO TEMPO</p>
+           <div class="segmentos segmentos--cheio" role="group" aria-label="Quanto tempo" id="tempos">
+             <button class="segmento" type="button" data-minutos="10" aria-pressed="false">10 min</button>
+             <button class="segmento" type="button" data-minutos="15" aria-pressed="true">15 min</button>
+             <button class="segmento" type="button" data-minutos="30" aria-pressed="false">30 min</button>
+           </div>
+         </div>
+
+         <!-- "Mudar de sala": as 3 salas que o sistema sugere -->
+         <div id="bloco-sala" hidden>
+           <p class="avisar-rotulo">NOVA SALA</p>
+           <div class="segmentos segmentos--cheio" role="group" aria-label="Nova sala" id="salas-sugeridas"></div>
+         </div>
+
+         <label class="avisar-rotulo" for="mensagem">MENSAGEM</label>
+         <div class="mensagem-caixa">
+           <textarea id="mensagem" maxlength="140" rows="2"></textarea>
+           <span class="mensagem-contador" id="contador">0/140</span>
+         </div>
+
+         <p class="avisar-previa">
+           <img src="assets/icones/pessoas.svg" alt="">
+           <span id="previa"></span>
+         </p>
+
+         <button class="btn btn-primario avisar-enviar" type="submit" id="enviar">
+           <span class="icone" aria-hidden="true"><img src="assets/icones/enviar-branco.svg" alt=""></span>
+           Enviar aviso
+         </button>
+       </form>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Avisos: alertas gerais do campus, avisos das aulas do usuário
+    // (cancelada, atraso, sala alterada) e o calendário acadêmico.
+    // Um aviso novo chega na hora pelo Socket.IO.
+    // ==========================================================
+
+    const ICONE_DO_AVISO = {
+      cancelada: 'fechar-ambar',
+      atraso: 'relogio-azul',
+      'sala-alterada': 'porta-laranja',
+    };
+
+    let usuario = null;
+    let avisos = [];
+    let reservasDoDia = [];
+    let filtro = 'todos';
+
+    function reservaDoAviso(aviso) {
+      return reservasDoDia.find((r) => r.id === aviso.reserva);
+    }
+
+    // ---------- Textos de cada aviso ----------
+    // Título: "Professor atrasa 15 min" / "Aula cancelada" / "Sala alterada"
+    function tituloDoAviso(aviso) {
+      if (aviso.tipo === 'atraso') return `Professor atrasa ${aviso.minutos} min`;
+      return aviso.titulo;
+    }
+
+    // Linha do meio: "Banco de Dados · 07:30"
+    function linhaDoAviso(aviso) {
+      const reserva = reservaDoAviso(aviso);
+      return reserva ? `${reserva.disciplina} · ${reserva.inicio}` : aviso.texto;
+    }
+
+    // Linha de baixo: "Reposição 11/12", "Prof. Marcelo" ou "Agora na G-108"
+    function detalheDoAviso(aviso) {
+      const reserva = reservaDoAviso(aviso);
+      if (aviso.tipo === 'cancelada' && aviso.reposicao) {
+        return `Reposição ${aviso.reposicao.slice(8, 10)}/${aviso.reposicao.slice(5, 7)}`;
+      }
+      if (aviso.tipo === 'atraso' && reserva) {
+        return reserva.professor.split(' ').slice(0, 2).join(' ');   // "Prof. Marcelo"
+      }
+      if (aviso.tipo === 'sala-alterada' && reserva) return `Agora na ${reserva.sala}`;
+      return '';
+    }
+
+    // ---------- Lista ----------
+    function mostrarAvisos() {
+      const meus = avisosDoUsuario(avisos, usuario);
+
+      // "3 novos hoje": avisos do usuário criados hoje
+      const hoje = textoDoDia(agoraDemo());
+      const deHoje = meus.filter((a) => a.criadoEm.startsWith(hoje)).length;
+      document.getElementById('subtitulo').textContent =
+        deHoje === 0 ? 'Nenhum aviso novo hoje' : deHoje === 1 ? '1 novo hoje' : `${deHoje} novos hoje`;
+
+      const gerais = filtro === 'aulas' ? [] : meus.filter((a) => a.tipo === 'alerta-geral');
+      const dasAulas = filtro === 'campus' ? [] : meus.filter((a) => a.tipo !== 'alerta-geral');
+
+      document.getElementById('alertas').innerHTML = gerais.map((aviso) => `
+        <li class="alerta-geral">
+          <span class="alerta-geral-icone" aria-hidden="true"><img src="assets/icones/alerta-vermelho.svg" alt=""></span>
+          <div>
+            <p class="alerta-geral-rotulo">ALERTA GERAL</p>
+            <h2>${esc(aviso.titulo)}</h2>
+            <p>${esc(aviso.texto)}</p>
+          </div>
+        </li>`).join('');
+
+      const card = document.getElementById('card-aulas');
+      card.hidden = filtro === 'campus';
+      document.getElementById('avisos-aulas').innerHTML = dasAulas.length
+        ? dasAulas.map((aviso) => {
+          const detalhe = detalheDoAviso(aviso);
+          return `
+            <li class="aviso-item">
+              <span class="aviso-icone aviso-icone--${aviso.tipo}" aria-hidden="true">
+                <img src="assets/icones/${ICONE_DO_AVISO[aviso.tipo] || 'sino'}.svg" alt="">
+              </span>
+              <div class="aviso-item-texto">
+                <h2>${esc(tituloDoAviso(aviso))}</h2>
+                <p class="aviso-item-linha">${esc(linhaDoAviso(aviso))}</p>
+                ${detalhe ? `<p class="aviso-item-detalhe">${esc(detalhe)}</p>` : ''}
+              </div>
+            </li>`;
+        }).join('')
+        : '<li><p class="avisos-vazio">Nenhum aviso das suas aulas.</p></li>';
+    }
+
+    document.getElementById('filtros').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-filtro]');
+      if (!botao) return;
+      filtro = botao.dataset.filtro;
+      document.querySelectorAll('#filtros .segmento').forEach((b) => b.setAttribute('aria-pressed', b === botao));
+      mostrarAvisos();
+    });
+
+    // ---------- Calendário acadêmico ----------
+    // Próximas 3 datas (os eventos ficam no mural de eventos)
+    function mostrarCalendario(calendario) {
+      const hoje = textoDoDia(agoraDemo());
+      const proximas = calendario.filter((c) => c.tipo !== 'evento' && c.fim >= hoje).slice(0, 3);
+
+      document.getElementById('datas').innerHTML = proximas.map((c) => {
+        const dia = c.inicio === c.fim ? c.inicio.slice(8, 10) : `${c.inicio.slice(8, 10)}–${c.fim.slice(8, 10)}`;
+        const mes = paraData(c.inicio).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '').toUpperCase();
+        return `
+          <li class="data-card data-card--${c.tipo}">
+            <strong>${dia}</strong>
+            <span>${mes}</span>
+            <p>${esc(c.tituloCurto || c.titulo)}</p>
+          </li>`;
+      }).join('');
+    }
+
+    // ==========================================================
+    // Modo professor: "Avisar turma" (Figma 27:2073)
+    // Atraso e aula cancelada viram aviso; "Mudar de sala" muda a
+    // reserva para uma das salas sugeridas (e o aviso sai junto).
+    // ==========================================================
+    const DIAS_A_FRENTE = 7;   // aulas do professor nos próximos 7 dias
+
+    let aulasDoProfessor = [];
+    let salas = [];
+    let minutos = 15;
+    let novaSala = null;
+    let mensagemEditada = false;   // se o professor escreveu, não trocamos o texto
+
+    const campoTurma = document.getElementById('turma');
+    const campoMensagem = document.getElementById('mensagem');
+
+    function aulaEscolhida() {
+      return aulasDoProfessor.find((a) => String(a.id) === campoTurma.value);
+    }
+
+    function tipoEscolhido() {
+      return document.querySelector('input[name="tipo"]:checked').value;
+    }
+
+    // "09:20" + 15 → "09:35"
+    function somarMinutos(hora, mais) {
+      const total = emMinutos(hora) + mais;
+      const dois = (n) => String(n).padStart(2, '0');
+      return `${dois(Math.floor(total / 60))}:${dois(total % 60)}`;
+    }
+
+    // "Prof. Marcelo Semmer" → "Prof. Marcelo"
+    function nomeCurto(nome) {
+      return nome.split(' ').slice(0, 2).join(' ');
+    }
+
+    // "hoje", "amanhã" ou "do dia 04/12"
+    function quandoDaAula(aula) {
+      const dia = diaRelativo(aula.data);
+      if (dia === 'Hoje' || dia === 'Amanhã') return dia.toLowerCase();
+      return `do dia ${aula.data.slice(8, 10)}/${aula.data.slice(5, 7)}`;
+    }
+
+    // ---------- Aulas do professor ----------
+    async function carregarAulasDoProfessor() {
+      const hoje = agoraDemo();
+      const dias = Array.from({ length: DIAS_A_FRENTE }, (_, i) => {
+        const dia = new Date(hoje);
+        dia.setDate(dia.getDate() + i);
+        return textoDoDia(dia);
+      });
+      const porDia = await Promise.all(dias.map((dia) => listarReservas(dia)));
+      const agora = minutosDeAgora();
+      aulasDoProfessor = porDia.flat().filter((r) =>
+        r.professor === usuario.nome && r.status === 'ativa' &&
+        !(r.data === dias[0] && emMinutos(r.fim) <= agora));   // aula de hoje que já acabou sai
+    }
+
+    function mostrarTurmas() {
+      const vazio = !aulasDoProfessor.length;
+      document.getElementById('avisar-vazio').hidden = !vazio;
+      document.querySelector('.turma-escolha').hidden = vazio;
+      document.getElementById('enviar').disabled = vazio;
+      if (vazio) return;
+
+      const escolhida = campoTurma.value;
+      campoTurma.innerHTML = aulasDoProfessor.map((a) => `
+        <option value="${a.id}">${esc(a.disciplina)} — ${esc(a.turma)} · ${diaRelativo(a.data)} ${a.inicio}</option>`).join('');
+      if (aulasDoProfessor.some((a) => String(a.id) === escolhida)) campoTurma.value = escolhida;
+      mostrarTurmaEscolhida();
+    }
+
+    function mostrarTurmaEscolhida() {
+      const aula = aulaEscolhida();
+      const losango = document.getElementById('turma-losango');
+      losango.className = `losango losango--${aula.sala[0].toLowerCase()}`;
+      losango.textContent = aula.sala[0];
+      document.getElementById('turma-nome').textContent = `${aula.disciplina} — ${aula.turma}`;
+      document.getElementById('turma-info').textContent =
+        `${diaRelativo(aula.data)} ${aula.inicio} · ${aula.sala} · ${aula.alunos} alunos`;
+      document.getElementById('previa').textContent = `${aula.alunos} alunos recebem por app e e-mail`;
+      atualizarTipo();
+    }
+
+    campoTurma.addEventListener('change', () => {
+      mensagemEditada = false;
+      mostrarTurmaEscolhida();
+    });
+
+    // ---------- Tipo de aviso ----------
+    async function atualizarTipo() {
+      const tipo = tipoEscolhido();
+      document.getElementById('bloco-tempo').hidden = tipo !== 'atraso';
+      document.getElementById('bloco-sala').hidden = tipo !== 'sala';
+      if (tipo === 'sala') await mostrarSalasSugeridas();
+      atualizarMensagem();
+    }
+
+    document.getElementById('tipos').addEventListener('change', () => {
+      mensagemEditada = false;
+      atualizarTipo();
+    });
+
+    document.getElementById('tempos').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-minutos]');
+      if (!botao) return;
+      minutos = Number(botao.dataset.minutos);
+      document.querySelectorAll('#tempos .segmento').forEach((b) => b.setAttribute('aria-pressed', b === botao));
+      atualizarMensagem();
+    });
+
+    // "Mudar de sala": o sistema sugere as 3 melhores (mesma regra da Nova reserva)
+    async function mostrarSalasSugeridas() {
+      const aula = aulaEscolhida();
+      const salaAtual = salas.find((s) => s.id === aula.sala);
+      const sugestoes = await buscarSugestoes({
+        data: aula.data, inicio: aula.inicio, fim: aula.fim,
+        alunos: aula.alunos, recursos: salaAtual ? salaAtual.recursos : [],
+      });
+      const ids = sugestoes.map((s) => s.sala.id);
+      if (!ids.includes(novaSala)) novaSala = ids[0] || null;
+
+      document.getElementById('salas-sugeridas').innerHTML = ids.length
+        ? ids.map((id) => `<button class="segmento" type="button" data-sala="${esc(id)}" aria-pressed="${id === novaSala}">${esc(id)}</button>`).join('')
+        : '<span class="avisar-vazio">Nenhuma sala livre nesse horário</span>';
+    }
+
+    document.getElementById('salas-sugeridas').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-sala]');
+      if (!botao) return;
+      novaSala = botao.dataset.sala;
+      document.querySelectorAll('#salas-sugeridas .segmento').forEach((b) => b.setAttribute('aria-pressed', b === botao));
+      atualizarMensagem();
+    });
+
+    // ---------- Mensagem ----------
+    function mensagemPadrao() {
+      const aula = aulaEscolhida();
+      const tipo = tipoEscolhido();
+      const quando = quandoDaAula(aula);
+      if (tipo === 'atraso') return `Estou chegando, começamos às ${somarMinutos(aula.inicio, minutos)}.`;
+      if (tipo === 'cancelada') return `A aula ${quando.startsWith('do') ? quando : 'de ' + quando} está cancelada. Combino a reposição com a turma.`;
+      return novaSala ? `${quando[0].toUpperCase() + quando.slice(1)} a aula será na ${novaSala}.` : '';
+    }
+
+    function atualizarMensagem() {
+      if (!mensagemEditada) campoMensagem.value = mensagemPadrao();
+      document.getElementById('contador').textContent = `${campoMensagem.value.length}/140`;
+    }
+
+    campoMensagem.addEventListener('input', () => {
+      mensagemEditada = true;
+      atualizarMensagem();
+    });
+
+    // ---------- Enviar ----------
+    document.getElementById('avisar').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const aula = aulaEscolhida();
+      const texto = campoMensagem.value.trim();
+      const tipo = tipoEscolhido();
+      if (!aula) return;
+      if (!texto) {
+        mostrarToast({ titulo: 'Escreva a mensagem', texto: 'A turma recebe esse texto.', tipo: 'erro' });
+        campoMensagem.focus();
+        return;
+      }
+
+      const base = { texto, disciplina: aula.disciplina, turma: aula.turma, reserva: aula.id };
+      try {
+        if (tipo === 'atraso') {
+          await criarAviso({ ...base, tipo: 'atraso', titulo: `${nomeCurto(usuario.nome)} atrasa ${minutos} min`, minutos });
+        } else if (tipo === 'cancelada') {
+          await criarAviso({ ...base, tipo: 'cancelada', titulo: 'Aula cancelada' });
+        } else {
+          if (!novaSala) throw new Error('Nenhuma sala livre nesse horário');
+          await alterarReserva(aula.id, { sala: novaSala, mensagem: texto });
+        }
+        mostrarToast({ titulo: 'Aviso enviado', texto: `${aula.alunos} alunos da ${aula.turma} já receberam.` });
+        mensagemEditada = false;
+        await carregarAulasDoProfessor();
+        mostrarTurmas();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível enviar', texto: erro.message, tipo: 'erro' });
+      }
+    });
+
+    async function iniciarModoProfessor() {
+      document.body.classList.add('tela-detalhe');   // no celular: tela cheia, como no Figma
+      document.getElementById('lista').hidden = true;
+      document.getElementById('avisar').hidden = false;
+      document.getElementById('avisar-professor').textContent = usuario.nome;
+      document.title = 'Avisar turma · SalaCerta UnC';
+      [salas] = await Promise.all([listarSalas(), carregarAulasDoProfessor()]);
+      mostrarTurmas();
+    }
+
+    // ---------- Carrega ----------
+    async function carregarAvisos() {
+      [avisos, reservasDoDia] = await Promise.all([listarAvisos(), listarReservas(textoDoDia(agoraDemo()))]);
+      mostrarAvisos();
+    }
+
+    async function iniciar() {
+      ({ usuario } = await montarApp({ ativo: 'avisos', migalhas: ['Campus Mafra', 'Avisos'] }));
+      try {
+        // O professor vê o formulário "Avisar turma"; aluno e coordenação veem a lista
+        if (usuario.perfil === 'professor') return await iniciarModoProfessor();
+        await Promise.all([carregarAvisos(), listarCalendario().then(mostrarCalendario)]);
+      } catch (erro) {
+        document.getElementById('subtitulo').textContent = 'Não foi possível falar com o servidor';
+      }
+    }
+
+    // Aviso novo (ex.: "Sala alterada" quando a coordenação realoca) aparece na hora
+    ouvirTempoReal({
+      'aviso:novo': (aviso) => {
+        if (!usuario || usuario.perfil === 'professor') return;
+        if (avisosDoUsuario([aviso], usuario).length) {
+          mostrarToast({ titulo: aviso.tipo === 'sala-alterada' ? 'Sua sala mudou' : aviso.titulo, texto: aviso.texto });
+        }
+        carregarAvisos();
+      },
+      'reserva:alterada': () => { if (usuario && usuario.perfil !== 'professor') carregarAvisos(); },
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>

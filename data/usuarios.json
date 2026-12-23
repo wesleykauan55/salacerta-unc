@@ -1,0 +1,37 @@
+{
+  "_aviso": "Perfis de DEMONSTRAÇÃO. O login apenas escolhe um perfil; não há senha nem autenticação real.",
+  "usuarios": [
+    {
+      "id": "aluno",
+      "nome": "Kauan Silva",
+      "iniciais": "KS",
+      "perfil": "aluno",
+      "curso": "Sistemas de Informação",
+      "turma": "2º SI",
+      "horasComplementares": 34,
+      "horasMeta": 60,
+      "disciplinas": [
+        "Banco de Dados",
+        "Desafio de Inovação",
+        "Redes de Computadores",
+        "Engenharia de Software"
+      ]
+    },
+    {
+      "id": "professor",
+      "nome": "Prof. Marcelo Semmer",
+      "iniciais": "MS",
+      "perfil": "professor",
+      "disciplinas": [
+        "Desafio de Inovação"
+      ]
+    },
+    {
+      "id": "coordenador",
+      "nome": "Ana Ribeiro",
+      "iniciais": "AR",
+      "perfil": "coordenador",
+      "setor": "Coordenação de SI"
+    }
+  ]
+}

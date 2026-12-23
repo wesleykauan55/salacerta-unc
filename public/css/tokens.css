@@ -1,0 +1,167 @@
+/* ==========================================================
+   SalaCerta UnC — Design System v3 (tokens)
+   Fonte da verdade: Figma, página "✦ Portal v3", frame 26:3
+   ========================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  /* ---------- Superfícies e texto ---------- */
+  --bg: #F6F6F3;          /* fundo da aplicação (off-white) */
+  --surface: #FFFFFF;     /* cards, painéis */
+  --sunk: #F0F0EC;        /* campos, hover, segmentos */
+  --line: #E6E5E0;        /* bordas */
+  --line-2: #EFEEEA;      /* divisórias internas */
+  --line-strong: #C9CDD6; /* borda de checkbox e radio desmarcados */
+  --ink: #0E1628;         /* texto principal */
+  --ink-2: #4A5268;       /* texto secundário */
+  --ink-3: #8A90A2;       /* rótulos, legendas */
+
+  /* ---------- Marca ---------- */
+  --navy: #1B2B5A;        /* azul institucional: botão primário, item ativo */
+  --navy-hover: #26397A;
+  --navy-press: #14214A;
+  --navy-night: #0F1B3D;  /* card de destaque, painel da TV */
+  --navy-soft: #EEF1F8;   /* fundo de seleção */
+  --navy-line: #C3CCE6;   /* borda de item selecionado */
+  --navy-muted: #9AA6C8;  /* barra de compatibilidade (não é a melhor opção) */
+  --overlay: rgba(15, 27, 61, 0.32); /* fundo escurecido atrás do modal */
+  --accent: #E8590C;      /* laranja UnC — usar com moderação */
+  --accent-soft: #FDF1EA;
+  --accent-ink: #9A3A07;      /* texto laranja escuro sobre --accent-soft ("Sugestão do sistema") */
+  --accent-ring: #FBD3BD;     /* anel da bolinha da próxima aula */
+
+  /* ---------- Texto sobre azul-noite (login, toast, TV) ---------- */
+  --on-night: #FFFFFF;
+  --on-night-2: #AEB9D6;  /* texto secundário */
+  --on-night-3: #7D8AB0;  /* rodapé, legendas */
+  --on-night-link: #9FB4F0; /* ação no toast ("Desfazer") */
+  --on-night-label: #8E9CC6;  /* rótulo "PRÓXIMA AULA" */
+  --on-night-line: #3A4A78;   /* borda do botão secundário no card escuro */
+  --accent-night: #F6A77A;    /* laranja claro sobre o azul-noite ("Sala alterada hoje") */
+  --accent-night-bg: #2A1E1A; /* fundo do selo "em 25 min" */
+
+  /* ---------- Painel do corredor (TV) — Figma 27:1470 ---------- */
+  --night-panel: #0B1530;     /* coluna do mapa */
+  --night-card: #14224A;      /* linha da agenda */
+  --night-card-alt: #1E2C58;  /* linha da turma realocada */
+  --night-pill: #1E2D5C;      /* selo de status */
+  --night-pill-accent: #3A2418; /* selo "Realocada" */
+  --night-map: #22325A;       /* prédios do mapa */
+  --night-map-path: #253561;  /* corredores do mapa */
+  --ok-night: #3CC48A;        /* bolinha "Livre" */
+  --warn-night: #E9B23A;      /* bolinha "Em breve" */
+  --err-night: #EF7B6E;       /* bolinha "Ocupada" (não aparece no frame; tom claro do --err) */
+
+  /* ---------- Mural de eventos — Figma 27:1724 ---------- */
+  --night-tag: #2B3A6E;       /* etiqueta "HOJE · 19:00" no card azul-noite */
+  --on-night-tag: #C9D2EA;    /* texto da etiqueta */
+  --warm: #8A6A3B;            /* ícone da cantina */
+  --warm-bg: #F3EEE6;         /* fundo do ícone da cantina */
+
+  /* ---------- Estados (texto / fundo) ---------- */
+  --ok: #13795B;    --ok-bg: #E8F5EE;     /* livre */
+  --warn: #A15C07;  --warn-bg: #FBF1DE;   /* em breve / atraso */
+  --err: #B42318;   --err-bg: #FBECEA;    /* ocupada / cancelada / alerta */
+  --err-line: #F3D2CE;  /* borda do alerta vermelho (coordenação) */
+  --neu: #4A5268;   --neu-bg: #EFF0F3;    /* manutenção */
+  --info: #2F4AA8;  --info-bg: #ECF0FC;   /* informação */
+
+  /* ---------- Blocos do campus (losangos) ---------- */
+  --bloco-a: #8E5B85;   /* entrada (ponto 01) */
+  --bloco-b: #B8703F;
+  --bloco-c: #4C5E78;
+  --bloco-d: #B86565;
+  --bloco-e: #67649A;
+  --bloco-f: #7F95A3;   /* cantina */
+  --bloco-g: #44508F;   /* pontos 13 e 14 */
+  --corredor: #E4DCC6;
+
+  /* ---------- Tipografia ---------- */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif; /* títulos, nº de sala, horários */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --text-xs: 11px;   /* rótulos em CAIXA ALTA, letter-spacing .06em */
+  --text-sm: 12px;
+  --text-base: 14px;
+  --text-md: 15px;   /* título de card */
+  --text-lg: 20px;
+  --text-xl: 28px;   /* título de página no celular */
+  --text-2xl: 32px;  /* título de página no desktop */
+  --text-3xl: 36px;  /* saudação */
+
+  --tracking-display: -0.025em;
+  --tracking-label: 0.06em;
+
+  /* ---------- Espaçamento (base 4) ---------- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+
+  /* ---------- Raios ---------- */
+  --radius-sm: 8px;
+  --radius-control: 10px;  /* botões, campos */
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-shell: 18px;    /* painel principal ao lado do menu */
+  --radius-modal: 20px;
+  --radius-pill: 999px;
+
+  /* ---------- Sombras (muito suaves) ---------- */
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-2: 0 1px 3px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.07);
+  --shadow-3: 0 4px 12px rgba(16, 24, 40, 0.08), 0 24px 56px rgba(16, 24, 40, 0.14);
+  --focus-ring: 0 0 0 3px #C9D2EA;
+
+  /* ---------- Movimento ---------- */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur: 240ms;
+
+  /* ---------- Layout ---------- */
+  --sidebar-w: 252px;
+  --rail-w: 72px;
+  --tabbar-h: 80px;
+}
+
+/* Notebook */
+@media (max-width: 1439px) { :root { --sidebar-w: 232px; } }
+
+/* Breakpoints de referência (use nos componentes):
+   ≥1280px  menu lateral completo
+   768–1279 menu só com ícones (--rail-w)
+   <768px   barra inferior (--tabbar-h) */
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, .display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.15;
+  margin: 0;
+}
+
+.label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-control); }

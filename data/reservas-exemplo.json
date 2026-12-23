@@ -1,0 +1,217 @@
+{
+  "_aviso": "Reservas de EXEMPLO (nomes fictícios). A 1 (Banco de Dados, B-204, 07:30) é a aula realocada para a G-108 no roteiro da apresentação. A reserva 8 (B-204, quinta 07:30) gera o conflito da tela 'Aviso de conflito'. A 9 ocupa a A-102 para a sugestão bater com o Figma (G-108, A-105, E-210). A 10 e a 11 são aulas do aluno na terça e na quinta (pontinhos do calendário da semana). As 12 a 15 completam o Bloco B na quarta para o painel do corredor (corredor.html?bloco=B). A 16 é a reserva do Auditório para a palestra (evento 1).",
+  "reservas": [
+    {
+      "id": 1,
+      "data": "2026-12-02",
+      "inicio": "07:30",
+      "fim": "09:10",
+      "sala": "B-204",
+      "disciplina": "Banco de Dados",
+      "turma": "3º SI",
+      "professor": "Prof. Carlos Mendes",
+      "alunos": 38
+    },
+    {
+      "id": 2,
+      "data": "2026-12-02",
+      "inicio": "07:30",
+      "fim": "09:10",
+      "sala": "A-102",
+      "disciplina": "Cálculo I",
+      "turma": "1º ENG",
+      "professor": "Profa. Júlia Santos",
+      "alunos": 44
+    },
+    {
+      "id": 3,
+      "data": "2026-12-02",
+      "inicio": "09:20",
+      "fim": "11:00",
+      "sala": "B-204",
+      "disciplina": "Desafio de Inovação",
+      "turma": "2º SI",
+      "professor": "Prof. Marcelo Semmer",
+      "alunos": 38
+    },
+    {
+      "id": 4,
+      "data": "2026-12-02",
+      "inicio": "09:20",
+      "fim": "11:00",
+      "sala": "F-Lab 2",
+      "disciplina": "Anatomia Humana",
+      "turma": "1º ENF",
+      "professor": "Profa. Paula Kühl",
+      "alunos": 26
+    },
+    {
+      "id": 5,
+      "data": "2026-12-02",
+      "inicio": "19:00",
+      "fim": "20:40",
+      "sala": "C-301",
+      "disciplina": "Redes de Computadores",
+      "turma": "5º SI",
+      "professor": "Prof. Rafael Lima",
+      "alunos": 28,
+      "observacao": "Cancelada — reposição 11/12",
+      "status": "cancelada"
+    },
+    {
+      "id": 6,
+      "data": "2026-12-02",
+      "inicio": "19:00",
+      "fim": "20:40",
+      "sala": "D-110",
+      "disciplina": "Direito Civil II",
+      "turma": "4º DIR",
+      "professor": "Prof. André Souza",
+      "alunos": 50
+    },
+    {
+      "id": 7,
+      "data": "2026-12-02",
+      "inicio": "20:50",
+      "fim": "22:30",
+      "sala": "A-105",
+      "disciplina": "Engenharia de Software",
+      "turma": "2º SI",
+      "professor": "Profa. Júlia Santos",
+      "alunos": 36
+    },
+    {
+      "id": 8,
+      "data": "2026-12-03",
+      "inicio": "07:30",
+      "fim": "09:10",
+      "sala": "B-204",
+      "disciplina": "Cálculo I",
+      "turma": "1º ENG",
+      "professor": "Profa. Júlia Santos",
+      "alunos": 44
+    },
+    {
+      "id": 9,
+      "data": "2026-12-03",
+      "inicio": "07:30",
+      "fim": "09:10",
+      "sala": "A-102",
+      "disciplina": "Física I",
+      "turma": "1º ENG",
+      "professor": "Prof. Rafael Lima",
+      "alunos": 40
+    },
+    {
+      "id": 10,
+      "data": "2026-12-01",
+      "inicio": "19:00",
+      "fim": "20:40",
+      "sala": "A-105",
+      "disciplina": "Engenharia de Software",
+      "turma": "2º SI",
+      "professor": "Profa. Júlia Santos",
+      "alunos": 35
+    },
+    {
+      "id": 11,
+      "data": "2026-12-03",
+      "inicio": "19:00",
+      "fim": "20:40",
+      "sala": "C-301",
+      "disciplina": "Redes de Computadores",
+      "turma": "5º SI",
+      "professor": "Prof. Rafael Lima",
+      "alunos": 28
+    },
+    {
+      "id": 12,
+      "data": "2026-12-02",
+      "inicio": "09:20",
+      "fim": "11:00",
+      "sala": "B-201",
+      "disciplina": "Cálculo I",
+      "turma": "1º ENG",
+      "professor": "Profa. Júlia Santos",
+      "alunos": 40
+    },
+    {
+      "id": 13,
+      "data": "2026-12-02",
+      "inicio": "09:20",
+      "fim": "11:00",
+      "sala": "B-202",
+      "disciplina": "Algoritmos",
+      "turma": "1º SI",
+      "professor": "Prof. Carlos Mendes",
+      "alunos": 42
+    },
+    {
+      "id": 14,
+      "data": "2026-12-02",
+      "inicio": "11:00",
+      "fim": "12:40",
+      "sala": "B-205",
+      "disciplina": "Direito Penal",
+      "turma": "3º DIR",
+      "professor": "Prof. André Souza",
+      "alunos": 36
+    },
+    {
+      "id": 15,
+      "data": "2026-12-02",
+      "inicio": "11:00",
+      "fim": "12:40",
+      "sala": "B-208",
+      "disciplina": "Contabilidade",
+      "turma": "1º ADM",
+      "professor": "Profa. Paula Kühl",
+      "alunos": 34
+    },
+    {
+      "id": 16,
+      "data": "2026-12-04",
+      "inicio": "19:00",
+      "fim": "21:00",
+      "sala": "Auditório",
+      "disciplina": "Segurança da Informação na prática",
+      "turma": "Evento",
+      "professor": "Convidado da área de segurança",
+      "alunos": 120,
+      "evento": 1
+    },
+    {
+      "id": 17,
+      "data": "2026-12-02",
+      "turma": "Grupo de estudo",
+      "alunos": 10,
+      "inicio": "13:30",
+      "fim": "15:10",
+      "sala": "C-110",
+      "disciplina": "Estudo para a prova de Cálculo I",
+      "professor": "Monitoria de Cálculo"
+    },
+    {
+      "id": 18,
+      "data": "2026-12-02",
+      "turma": "Grupo de estudo",
+      "alunos": 8,
+      "inicio": "15:20",
+      "fim": "17:00",
+      "sala": "E-205",
+      "disciplina": "Grupo de TCC",
+      "professor": "Orientação de TCC"
+    },
+    {
+      "id": 19,
+      "data": "2026-12-02",
+      "turma": "Grupo de estudo",
+      "alunos": 5,
+      "inicio": "17:10",
+      "fim": "18:00",
+      "sala": "Biblioteca 2",
+      "disciplina": "Grupo de estudo",
+      "professor": "Reserva de alunos"
+    }
+  ]
+}

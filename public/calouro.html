@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modo calouro · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <div class="calouro">
+          <h1 class="pagina-titulo">Primeiro dia</h1>
+          <p class="pagina-sub" id="subtitulo">Modo calouro</p>
+
+          <!-- Rota acessível: troca escadas por rampa e elevador -->
+          <label class="card rota-acessivel">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.92"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5z"/><path d="M5 9l7 1.5L19 9"/>
+              <path d="M12 10.5v4.5l-3 6"/><path d="M12 15l3 6"/>
+            </svg>
+            <span>Rota acessível (sem escadas)</span>
+            <input class="interruptor" type="checkbox" role="switch" id="acessivel" checked>
+          </label>
+
+          <!-- Mapa do campus com a rota até a sala -->
+          <section class="card calouro-mapa" aria-label="Mapa com a rota até a sala">
+            <div class="calouro-desenho" id="desenho"></div>
+          </section>
+
+          <h2 class="rota-titulo" id="rota-titulo"></h2>
+          <ol class="passos" id="passos"></ol>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Modo calouro: mostra no mapa o caminho da portaria até a sala
+    // da próxima aula e os passos. Se a sala mudar (Socket.IO),
+    // a rota é refeita na hora.
+    // As rotas vêm de data/rotas-campus.json (pontos no mapa-campus.svg).
+    // ==========================================================
+
+    const BLOCOS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const SVG = 'http://www.w3.org/2000/svg';
+
+    let usuario = null;
+    let rotas = null;
+    let salas = [];
+    let aula = null;   // próxima aula do usuário hoje
+
+    // ---------- Aulas do usuário ----------
+    // Aluno pelas disciplinas, professor pelo nome, coordenação vê todas
+    function ehMinhaAula(reserva) {
+      if (usuario.perfil === 'aluno') return (usuario.disciplinas || []).includes(reserva.disciplina);
+      if (usuario.perfil === 'professor') return reserva.professor === usuario.nome;
+      return true;
+    }
+
+    // ---------- Mapa ----------
+    async function carregarMapa() {
+      const desenho = document.getElementById('desenho');
+      desenho.innerHTML = await (await fetch('assets/mapa-campus.svg')).text();
+      desenho.querySelector('svg').setAttribute('aria-hidden', 'true');
+
+      // Losango de cada bloco (posição no CSS, igual ao mapa.html)
+      BLOCOS.forEach((letra) => {
+        const marcador = document.createElement('span');
+        marcador.className = `losango calouro-marcador losango--${letra.toLowerCase()}`;
+        marcador.setAttribute('aria-hidden', 'true');
+        marcador.textContent = letra;
+        desenho.appendChild(marcador);
+      });
+    }
+
+    // Cria um elemento dentro do SVG do mapa
+    function noSvg(tag, atributos) {
+      const elemento = document.createElementNS(SVG, tag);
+      for (const [nome, valor] of Object.entries(atributos)) elemento.setAttribute(nome, valor);
+      return elemento;
+    }
+
+    // Desenha a linha pontilhada, o ponto de partida e a chegada com o nome da sala
+    function desenharRota(pontos, idSala) {
+      const desenho = document.getElementById('desenho');
+      const svg = desenho.querySelector('svg');
+      svg.querySelectorAll('.rota').forEach((e) => e.remove());
+      desenho.querySelectorAll('.rota-sala').forEach((e) => e.remove());
+      if (!pontos) return;
+
+      const grupo = noSvg('g', { class: 'rota' });
+      grupo.appendChild(noSvg('polyline', { class: 'rota-linha', points: pontos.map((p) => p.join(',')).join(' ') }));
+      const [xInicio, yInicio] = pontos[0];
+      const [xFim, yFim] = pontos[pontos.length - 1];
+      grupo.appendChild(noSvg('circle', { class: 'rota-inicio', cx: xInicio, cy: yInicio, r: 14 }));
+      grupo.appendChild(noSvg('circle', { class: 'rota-fim', cx: xFim, cy: yFim, r: 18 }));
+      svg.appendChild(grupo);
+
+      // Etiqueta "G-108" ao lado da chegada (em % para acompanhar o tamanho do mapa)
+      const [, , largura, altura] = svg.getAttribute('viewBox').split(' ').map(Number);
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'rota-sala';
+      etiqueta.textContent = idSala;
+      etiqueta.style.left = `${(xFim / largura) * 100}%`;
+      etiqueta.style.top = `${(yFim / altura) * 100}%`;
+      desenho.appendChild(etiqueta);
+    }
+
+    // ---------- Passos ----------
+    // Um passo pode ser texto ou { acessivel, escadas }
+    function textoDoPasso(passo, acessivel) {
+      if (typeof passo === 'string') return passo;
+      return acessivel ? passo.acessivel : passo.escadas;
+    }
+
+    function montarPassos(sala, rota, acessivel) {
+      const passos = [rotas.portaria, ...rota.passos.map((p) => textoDoPasso(p, acessivel))];
+      if (sala.andar > 0) {
+        passos.push(textoDoPasso(rotas.subir, acessivel).replace('{andar}', nomeDoAndar(sala.andar)));
+      }
+      passos.push([sala.id, nomeDoAndar(sala.andar), sala.porta].filter(Boolean).join(', '));
+      return passos;
+    }
+
+    function mostrarRota() {
+      const titulo = document.getElementById('rota-titulo');
+      const lista = document.getElementById('passos');
+      const sala = aula && salas.find((s) => s.id === aula.sala);
+      const rota = sala && rotas.blocos[sala.bloco];
+
+      if (!aula) {
+        titulo.textContent = 'Nenhuma aula pela frente hoje';
+        lista.innerHTML = '';
+        desenharRota(null);
+        return;
+      }
+      if (!rota) {
+        titulo.textContent = `Até ${aula.disciplina} · ${aula.sala}`;
+        lista.innerHTML = '';
+        desenharRota(null);
+        return;
+      }
+
+      const acessivel = document.getElementById('acessivel').checked;
+      titulo.textContent = `Até ${aula.disciplina} · ${rota.minutos} min`;
+      lista.innerHTML = montarPassos(sala, rota, acessivel).map((p) => `<li class="passo">${esc(p)}</li>`).join('');
+      desenharRota(rota.pontos, sala.id);
+    }
+
+    document.getElementById('acessivel').addEventListener('change', mostrarRota);
+
+    // ---------- Carrega ----------
+    async function carregar() {
+      const [reservas, listaSalas] = await Promise.all([listarReservas(textoDoDia(agoraDemo())), listarSalas()]);
+      salas = listaSalas;
+
+      // Conta todas as aulas do dia (como o Início do aluno); a rota vai para a próxima que não foi cancelada
+      const minhas = reservas.filter(ehMinhaAula);
+      const agora = minutosDeAgora();
+      aula = minhas.find((r) => r.status === 'ativa' && emMinutos(r.fim) > agora) || null;
+
+      document.getElementById('subtitulo').textContent =
+        `Modo calouro · ${minhas.length === 1 ? '1 aula' : `${minhas.length} aulas`} hoje`;
+      mostrarRota();
+    }
+
+    async function iniciar() {
+      ({ usuario } = await montarApp({ ativo: 'mapa', migalhas: ['Campus Mafra', 'Modo calouro'] }));
+      try {
+        [rotas] = await Promise.all([buscarRotasDoCampus(), carregarMapa()]);
+        await carregar();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível carregar', texto: 'O servidor está rodando?', tipo: 'erro' });
+      }
+    }
+
+    // A sala da aula mudou: refaz a rota na hora
+    ouvirTempoReal({
+      'reserva:alterada': async ({ reserva, salaAnterior }) => {
+        const eraAMinhaAula = aula && aula.id === reserva.id && reserva.sala !== salaAnterior;
+        await carregar();
+        if (eraAMinhaAula) {
+          mostrarToast({ titulo: 'Sua sala mudou', texto: `${reserva.disciplina} agora na ${reserva.sala} · rota atualizada` });
+        }
+      },
+      'reserva:criada': carregar,
+    });
+    iniciar();
+  </script>
+</body>
+</html>

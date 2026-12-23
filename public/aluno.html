@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Início · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <!-- Saudação -->
+        <p class="label saudacao-data">
+          <span class="texto-longo" id="data-longa"></span><span class="texto-curto" id="data-curta"></span>
+        </p>
+        <h1 class="saudacao-titulo" id="saudacao">Olá!</h1>
+        <p class="saudacao-sub">
+          <span class="texto-longo" id="resumo-longo"></span><span class="texto-curto" id="resumo-curto"></span>
+        </p>
+
+        <div class="inicio">
+          <div class="inicio-topo">
+
+            <!-- Próxima aula (card azul-noite) -->
+            <section class="proxima" id="proxima" aria-label="Próxima aula"></section>
+
+            <!-- Seu semestre -->
+            <section class="card semestre" aria-labelledby="titulo-semestre">
+              <div class="card-topo">
+                <h2 class="card-titulo" id="titulo-semestre">Seu semestre</h2>
+                <span class="card-topo-direita">2026/2</span>
+              </div>
+              <div class="semestre-horas">
+                <p class="semestre-horas-rotulo">
+                  <span class="icone" aria-hidden="true"><img src="assets/icones/premio.svg" alt=""></span>
+                  Horas complementares
+                </p>
+                <p class="semestre-horas-valor"><strong id="horas-feitas">0h</strong> <span id="horas-meta">de 0h</span></p>
+                <div class="progresso" role="progressbar" aria-label="Horas complementares" id="horas-barra"><span></span></div>
+                <p class="semestre-dica" id="horas-dica" hidden>
+                  <span class="icone" aria-hidden="true"><img src="assets/icones/faisca.svg" alt=""></span>
+                  <span id="horas-dica-texto"></span>
+                </p>
+              </div>
+              <dl class="numeros">
+                <div><dt>Aulas hoje</dt><dd id="total-aulas">–</dd></div>
+                <div><dt>Eventos</dt><dd id="total-eventos">–</dd></div>
+                <div><dt>Avisos novos</dt><dd id="total-avisos">–</dd></div>
+              </dl>
+            </section>
+
+            <!-- Aulas de hoje -->
+            <section class="card hoje" id="hoje" aria-labelledby="titulo-hoje">
+              <div class="card-topo">
+                <h2 class="card-titulo" id="titulo-hoje">Hoje</h2>
+                <span class="selo selo--mini selo--manutencao selo--sem-ponto" id="selo-aulas"></span>
+                <a class="link-seta" href="#calendario">
+                  Ver semana
+                  <span class="icone" aria-hidden="true"><img src="assets/icones/chevron-direita.svg" alt=""></span>
+                </a>
+              </div>
+              <ol class="aulas" id="lista-aulas"></ol>
+            </section>
+
+            <!-- Avisos -->
+            <section class="card avisos" aria-labelledby="titulo-avisos">
+              <div class="card-topo">
+                <h2 class="card-titulo" id="titulo-avisos">Avisos</h2>
+                <span class="selo selo--mini selo--alterada" id="selo-avisos" hidden></span>
+              </div>
+              <ul class="lista-avisos" id="lista-avisos"></ul>
+              <a class="link-avisos" href="avisos.html">
+                Ver todos os avisos
+                <span class="icone" aria-hidden="true"><img src="assets/icones/seta-diagonal.svg" alt=""></span>
+              </a>
+            </section>
+          </div>
+
+          <div class="inicio-base">
+
+            <!-- Calendário da semana -->
+            <section class="card calendario" id="calendario" aria-labelledby="titulo-mes">
+              <div class="card-topo">
+                <h2 class="card-titulo" id="titulo-mes">Mês</h2>
+                <div class="semana-navegar">
+                  <button class="anterior" type="button" id="semana-anterior" aria-label="Semana anterior">
+                    <img src="assets/icones/chevron-direita.svg" alt="">
+                  </button>
+                  <button type="button" id="semana-seguinte" aria-label="Próxima semana">
+                    <img src="assets/icones/chevron-direita.svg" alt="">
+                  </button>
+                </div>
+              </div>
+              <ol class="semana" id="semana"></ol>
+              <ul class="compromissos" id="compromissos"></ul>
+            </section>
+
+            <!-- Próximo evento -->
+            <section class="card evento" id="evento" aria-labelledby="titulo-evento">
+              <div class="card-topo">
+                <h2 class="card-titulo" id="titulo-evento">Próximo evento</h2>
+              </div>
+            </section>
+
+            <!-- Sala de estudo (estado vazio) -->
+            <section class="estado-vazio vazio" aria-labelledby="titulo-vazio">
+              <span class="estado-vazio-icone" aria-hidden="true"><img src="assets/icones/caixa-entrada.svg" alt=""></span>
+              <h2 class="estado-vazio-titulo" id="titulo-vazio">Nenhuma sala de estudo reservada</h2>
+              <p class="estado-vazio-texto" id="salas-estudo-livres"></p>
+              <a class="btn btn-secundario" href="espacos.html">
+                <span class="icone" aria-hidden="true"><img src="assets/icones/mais-escuro.svg" alt=""></span>
+                Reservar sala
+              </a>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Início do aluno: tudo vem da API, e o Socket.IO atualiza a tela
+    // quando a coordenação muda uma sala ou alguém cria um aviso.
+    // ==========================================================
+
+    let usuario = null;
+    let avisos = [];
+    let eventos = [];
+    let calendario = [];
+    let inicioDaSemana = null; // segunda-feira da semana mostrada no calendário
+
+    const DIAS_CURTOS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+
+    // ---------- Pequenas ajudas de texto ----------
+
+    // Aulas do aluno = reservas das disciplinas dele
+    function minhasAulas(reservas) {
+      const minhas = usuario.disciplinas || [];
+      return reservas.filter((r) => minhas.includes(r.disciplina));
+    }
+
+    function primeiroNome(nome) {
+      return nome.replace(/^Profa?\.\s*/, '').split(' ')[0];   // "Prof. Marcelo Semmer" → "Marcelo"
+    }
+
+    function cumprimento(hora) {
+      if (hora < 12) return 'Bom dia';
+      if (hora < 18) return 'Boa tarde';
+      return 'Boa noite';
+    }
+
+    // 25 → "25 minutos"  ·  95 → "1h35"
+    function duracao(minutos, curto = false) {
+      if (minutos < 60) return curto ? `${minutos} min` : `${minutos} minutos`;
+      const h = Math.floor(minutos / 60);
+      const m = minutos % 60;
+      return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+    }
+
+    // Hora de um aviso: "07:02" se for hoje, "ontem", ou "30/11"
+    function horaDoAviso(criadoEm) {
+      const dias = Math.round((paraData(textoDoDia(agoraDemo())) - paraData(criadoEm.slice(0, 10))) / 86400000);
+      if (dias === 0) return criadoEm.slice(11, 16);
+      if (dias === 1) return 'ontem';
+      return criadoEm.slice(8, 10) + '/' + criadoEm.slice(5, 7);
+    }
+
+    function losango(bloco) {
+      return `<span class="losango losango--${bloco.toLowerCase()}" aria-hidden="true"></span>`;
+    }
+
+    function htmlSala(idSala) {
+      return `<span class="sala">${losango(idSala[0])}${esc(idSala)}</span>`;
+    }
+
+    // ---------- Status de cada aula ----------
+    // Ordem de importância: cancelada → sala alterada → atraso → no horário
+    function statusDaAula(aula) {
+      if (aula.status === 'cancelada') return { texto: 'Cancelada', classe: 'ocupada' };
+      if (aula.salaAnterior) return { texto: 'Sala alterada', classe: 'alterada' };
+      const atraso = avisos.find((a) => a.tipo === 'atraso' && a.reserva === aula.id);
+      if (atraso) return { texto: `Atraso de ${atraso.minutos} min`, classe: 'em-breve' };
+      return { texto: 'No horário', classe: 'livre' };
+    }
+
+    // Próxima aula: a primeira não cancelada que ainda não terminou
+    function acharProxima(aulas) {
+      const agora = agoraDemo();
+      const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+      return aulas.find((a) => a.status !== 'cancelada' && emMinutos(a.fim) > minutosAgora);
+    }
+
+    // ---------- Saudação ----------
+    function mostrarSaudacao(aulas, proxima, salas) {
+      const agora = agoraDemo();
+      const longa = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const curta = longa.replace('-feira', '');
+      document.getElementById('data-longa').textContent = longa;
+      document.getElementById('data-curta').textContent = curta;
+      document.getElementById('saudacao').textContent = `${cumprimento(agora.getHours())}, ${primeiroNome(usuario.nome)}.`;
+
+      const n = aulas.length;
+      const plural = n === 1 ? 'aula' : 'aulas';
+      let longo = `Você tem ${n} ${plural} hoje.`;
+      let curto = `${n} ${plural} hoje`;
+
+      if (proxima) {
+        const faltam = emMinutos(proxima.inicio) - (agora.getHours() * 60 + agora.getMinutes());
+        const qual = proxima === aulas[0] ? 'primeira' : 'próxima';
+        if (faltam > 0) {
+          longo += ` A ${qual} começa em ${duracao(faltam)}, na sala ${proxima.sala}.`;
+          curto += ` · a ${qual} em ${duracao(faltam, true)} na ${proxima.sala}`;
+        } else {
+          longo += ` Agora: ${proxima.disciplina}, na sala ${proxima.sala}.`;
+          curto += ` · agora na ${proxima.sala}`;
+        }
+      } else if (n > 0) {
+        longo += ' Suas aulas de hoje já terminaram.';
+      }
+      document.getElementById('resumo-longo').textContent = longo;
+      document.getElementById('resumo-curto').textContent = curto;
+    }
+
+    // ---------- Card "Próxima aula" ----------
+    // O mini mapa do Figma tem o Bloco G desenhado em destaque: só aparece para salas do G.
+    const MARCADOR_NO_MINI_MAPA = { G: { left: '65.7%', top: '66.3%' } };
+
+    function mostrarProxima(proxima, salas) {
+      const card = document.getElementById('proxima');
+      if (!proxima) {
+        card.innerHTML = `
+          <div class="proxima-conteudo">
+            <div class="proxima-rotulo"><span class="label">Próxima aula</span></div>
+            <h2 class="proxima-disciplina">Nenhuma aula pela frente hoje</h2>
+            <p class="proxima-horario">Aproveite para conferir os eventos do campus.</p>
+          </div>`;
+        return;
+      }
+
+      const agora = agoraDemo();
+      const faltam = emMinutos(proxima.inicio) - (agora.getHours() * 60 + agora.getMinutes());
+      const quando = faltam > 0 ? `em ${duracao(faltam, true)}` : 'agora';
+      const sala = salas.find((s) => s.id === proxima.sala) || { bloco: proxima.sala[0], andar: 0, capacidade: '?' };
+      const marcador = MARCADOR_NO_MINI_MAPA[sala.bloco];
+
+      card.innerHTML = `
+        <div class="proxima-conteudo">
+          <div class="proxima-rotulo">
+            <span class="label">Próxima aula</span>
+            <span class="selo-tempo">${quando}</span>
+          </div>
+          <h2 class="proxima-disciplina">${esc(proxima.disciplina)}</h2>
+          <p class="proxima-horario">${proxima.inicio} – ${proxima.fim} · ${esc(proxima.professor)}</p>
+
+          <div class="proxima-sala">
+            <span class="losango losango--${sala.bloco.toLowerCase()}" aria-hidden="true">${sala.bloco}</span>
+            <div>
+              <p class="proxima-sala-numero">${esc(proxima.sala)}</p>
+              <p class="proxima-sala-local">Bloco ${sala.bloco} · ${nomeDoAndar(sala.andar)} · ${sala.capacidade} lugares</p>
+            </div>
+          </div>
+
+          ${proxima.salaAnterior ? `
+            <p class="proxima-alerta">
+              <span class="icone" aria-hidden="true"><img src="assets/icones/alerta-laranja.svg" alt=""></span>
+              Sala alterada hoje — antes era ${esc(proxima.salaAnterior)}
+            </p>` : ''}
+
+          <div class="proxima-botoes">
+            <a class="btn btn-claro" href="mapa.html?sala=${encodeURIComponent(proxima.sala)}">
+              <span class="icone" aria-hidden="true"><img src="assets/icones/rota.svg" alt=""></span>
+              Ver rota
+            </a>
+            <a class="btn btn-contorno-noite" href="sala.html?id=${encodeURIComponent(proxima.sala)}">Detalhes</a>
+          </div>
+        </div>
+
+        ${marcador ? `
+          <div class="mini-mapa" aria-hidden="true">
+            <img src="assets/mini-mapa.svg" alt="">
+            <span class="losango" style="left:${marcador.left}; top:${marcador.top}">${sala.bloco}</span>
+          </div>` : ''}`;
+    }
+
+    // ---------- Card "Seu semestre" ----------
+    function mostrarSemestre(aulas, novos) {
+      const feitas = usuario.horasComplementares || 0;
+      const meta = usuario.horasMeta || 0;
+      document.getElementById('horas-feitas').textContent = `${feitas}h`;
+      document.getElementById('horas-meta').textContent = `de ${meta}h`;
+      const barra = document.getElementById('horas-barra');
+      barra.setAttribute('aria-valuenow', feitas);
+      barra.setAttribute('aria-valuemax', meta);
+      barra.querySelector('span').style.width = meta ? `${Math.min(100, (feitas / meta) * 100)}%` : '0';
+
+      // Dica: horas que o aluno ganha no próximo evento em que está inscrito
+      const evento = proximoEvento(true);
+      const dica = document.getElementById('horas-dica');
+      dica.hidden = !evento;
+      if (evento) {
+        const quando = diaRelativo(evento.data);
+        const dia = quando === 'Hoje' ? 'hoje' : quando === 'Amanhã' ? 'amanhã'
+          : paraData(evento.data).toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '');
+        document.getElementById('horas-dica-texto').textContent =
+          `+${evento.horasComplementares}h com o check-in na palestra de ${dia}`;
+      }
+
+      // Eventos dos próximos 7 dias
+      const hoje = paraData(textoDoDia(agoraDemo()));
+      const daquiUmaSemana = new Date(hoje.getTime() + 7 * 86400000);
+      const eventosDaSemana = eventos.filter((e) => {
+        const dia = paraData(e.data.slice(0, 10));
+        return dia >= hoje && dia <= daquiUmaSemana;
+      });
+
+      document.getElementById('total-aulas').textContent = aulas.length;
+      document.getElementById('total-eventos').textContent = eventosDaSemana.length;
+      document.getElementById('total-avisos').textContent = novos.length;
+    }
+
+    // ---------- Card "Hoje" ----------
+    function mostrarAulas(aulas, proxima) {
+      const selo = document.getElementById('selo-aulas');
+      selo.textContent = `${aulas.length} ${aulas.length === 1 ? 'aula' : 'aulas'}`;
+
+      const lista = document.getElementById('lista-aulas');
+      if (!aulas.length) {
+        lista.innerHTML = '<li class="card-meta">Nenhuma aula hoje.</li>';
+        return;
+      }
+      lista.innerHTML = aulas.map((aula) => {
+        const status = statusDaAula(aula);
+        return `
+          <li class="aula ${aula === proxima ? 'aula--proxima' : ''}">
+            <p class="aula-hora"><strong>${aula.inicio}</strong><span>${aula.fim}</span></p>
+            <span class="aula-linha" aria-hidden="true"></span>
+            <p class="aula-nome"><strong>${esc(aula.disciplina)}</strong><span>${esc(aula.professor)}</span></p>
+            <div class="aula-direita">
+              ${htmlSala(aula.sala)}
+              <span class="selo selo--pequeno selo--${status.classe}">${status.texto}</span>
+            </div>
+          </li>`;
+      }).join('');
+    }
+
+    // ---------- Card "Avisos" ----------
+    const ICONE_DO_AVISO = {
+      'alerta-geral': 'alerta-vermelho',
+      cancelada: 'fechar-ambar',
+      atraso: 'relogio-azul',
+      'sala-alterada': 'porta',
+    };
+
+    function mostrarAvisos(novos) {
+      const selo = document.getElementById('selo-avisos');
+      selo.hidden = novos.length === 0;
+      selo.textContent = `${novos.length} ${novos.length === 1 ? 'novo' : 'novos'}`;
+
+      const meus = avisosDoUsuario(avisos, usuario).slice(0, 3);
+      const lista = document.getElementById('lista-avisos');
+      if (!meus.length) {
+        lista.innerHTML = '<li class="card-meta">Nenhum aviso por enquanto.</li>';
+        return;
+      }
+      lista.innerHTML = meus.map((aviso) => `
+        <li class="aviso">
+          <span class="aviso-icone aviso-icone--${aviso.tipo}" aria-hidden="true">
+            <img src="assets/icones/${ICONE_DO_AVISO[aviso.tipo] || 'sino'}.svg" alt="">
+          </span>
+          <div style="min-width:0">
+            <p class="aviso-titulo" title="${esc(aviso.titulo)}">${esc(aviso.titulo)}</p>
+            <p class="aviso-texto" title="${esc(aviso.texto)}">${esc(aviso.texto)}</p>
+          </div>
+          <span class="aviso-hora">${horaDoAviso(aviso.criadoEm)}</span>
+        </li>`).join('');
+    }
+
+    // ---------- Card "Calendário" ----------
+    // Segunda-feira da semana de uma data
+    function segundaDaSemana(data) {
+      const segunda = new Date(data);
+      const dia = segunda.getDay() || 7; // domingo = 7
+      segunda.setDate(segunda.getDate() - (dia - 1));
+      return segunda;
+    }
+
+    async function mostrarSemana() {
+      const dias = [0, 1, 2, 3, 4].map((i) => {
+        const d = new Date(inicioDaSemana);
+        d.setDate(d.getDate() + i);
+        return d;
+      });
+
+      // Nome do mês pela quarta-feira da semana
+      const mes = dias[2].toLocaleDateString('pt-BR', { month: 'long' });
+      document.getElementById('titulo-mes').textContent = mes[0].toUpperCase() + mes.slice(1);
+
+      // Reservas de cada dia, para marcar os dias com aula
+      const reservasPorDia = await Promise.all(dias.map((d) => listarReservas(textoDoDia(d)).catch(() => [])));
+      const hoje = textoDoDia(agoraDemo());
+
+      document.getElementById('semana').innerHTML = dias.map((d, i) => {
+        const texto = textoDoDia(d);
+        const temEvento = eventos.some((e) => e.data.startsWith(texto));
+        const temAula = minhasAulas(reservasPorDia[i]).length > 0;
+        const ehHoje = texto === hoje;
+        let ponto = '';
+        if (!ehHoje && temEvento) ponto = '<span class="dia-ponto dia-ponto--evento" title="Evento"></span>';
+        else if (!ehHoje && temAula) ponto = '<span class="dia-ponto dia-ponto--aula" title="Tem aula"></span>';
+        return `
+          <li class="dia ${ehHoje ? 'dia--hoje' : ''}" ${ehHoje ? 'aria-current="date"' : ''}>
+            <span class="dia-caixa"><span>${DIAS_CURTOS[d.getDay()]}</span><strong>${d.getDate()}</strong></span>
+            ${ponto}
+          </li>`;
+      }).join('');
+    }
+
+    // "07–11 dez" ou "18 dez"
+    function periodo(item) {
+      const mes = paraData(item.inicio).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+      const dia = (texto) => texto.slice(8, 10);
+      return item.inicio === item.fim ? `${dia(item.inicio)} ${mes}` : `${dia(item.inicio)}–${dia(item.fim)} ${mes}`;
+    }
+
+    function mostrarCompromissos() {
+      const hoje = textoDoDia(agoraDemo());
+      const proximos = calendario.filter((c) => c.fim >= hoje).slice(0, 3);
+      document.getElementById('compromissos').innerHTML = proximos.map((c) => `
+        <li class="compromisso compromisso--${c.tipo}">
+          <strong>${esc(c.titulo)}</strong>
+          <span>${periodo(c)}</span>
+        </li>`).join('');
+    }
+
+    // ---------- Card "Próximo evento" ----------
+    // Primeiro evento que ainda não passou (se soInscritos, só os que o aluno se inscreveu)
+    function proximoEvento(soInscritos = false) {
+      const agora = agoraDemo();
+      return eventos.find((e) => paraData(e.data) >= agora && (!soInscritos || e.inscritos.includes(usuario.id)));
+    }
+
+    function mostrarEvento() {
+      const card = document.getElementById('evento');
+      const evento = proximoEvento(true) || proximoEvento();
+      const topo = card.querySelector('.card-topo').outerHTML;
+      if (!evento) {
+        card.innerHTML = topo + '<p class="card-meta">Nenhum evento marcado.</p>';
+        return;
+      }
+      const inscrito = evento.inscritos.includes(usuario.id);
+      const hora = evento.data.slice(11, 16);
+      const ocupadas = Math.min(100, (evento.totalInscritos / evento.vagas) * 100);
+
+      card.innerHTML = `
+        <div class="card-topo">
+          <h2 class="card-titulo" id="titulo-evento">Próximo evento</h2>
+          ${inscrito ? '<span class="selo selo--pequeno selo--livre" style="margin-left:auto">Inscrito</span>' : ''}
+        </div>
+        <div class="evento-caixa">
+          <h3 class="display evento-titulo">${esc(evento.tituloCurto || evento.titulo)}</h3>
+          <p class="evento-meta">
+            <span>${diaRelativo(evento.data)} · ${hora} · ${esc(evento.sala)}</span>
+            <span class="sala">${losango(evento.bloco)}Bloco ${evento.bloco}</span>
+          </p>
+          ${evento.resumo ? `<p class="evento-resumo">${esc(evento.resumo)}</p>` : ''}
+        </div>
+        <p class="evento-vagas">Vagas <strong>${evento.totalInscritos} de ${evento.vagas}</strong></p>
+        <div class="progresso progresso--fino" role="progressbar" aria-label="Vagas ocupadas"
+             aria-valuenow="${evento.totalInscritos}" aria-valuemax="${evento.vagas}">
+          <span style="width:${ocupadas}%"></span>
+        </div>
+        <p class="evento-horas">
+          <span class="icone" aria-hidden="true"><img src="assets/icones/premio-pequeno.svg" alt=""></span>
+          +${evento.horasComplementares}h complementares com check-in
+        </p>`;
+    }
+
+    // ---------- Salas de estudo: as minhas reservas ou as livres agora ----------
+    function mostrarSalasDeEstudo(salas, reservasHoje) {
+      const agora = agoraDemo();
+      const hora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+      const titulo = document.getElementById('titulo-vazio');
+      const texto = document.getElementById('salas-estudo-livres');
+
+      // Reservas de sala de estudo feitas por este usuário que ainda não acabaram
+      // (o servidor grava o nome de quem reservou em "professor")
+      const ehSalaDeEstudo = (id) => salas.some((s) => s.id === id && s.tipo === 'Sala de estudo');
+      const minhas = reservasHoje
+        .filter((r) => r.professor === usuario.nome && r.status !== 'cancelada' && r.fim > hora && ehSalaDeEstudo(r.sala))
+        .sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+      if (minhas.length) {
+        titulo.textContent = minhas.length === 1 ? 'Sala de estudo reservada' : `${minhas.length} salas de estudo reservadas`;
+        texto.textContent = minhas.map((r) => `${r.sala} · hoje, ${r.inicio}–${r.fim}`).join(' · ');
+        return;
+      }
+
+      titulo.textContent = 'Nenhuma sala de estudo reservada';
+      const livres = salas.filter((s) => s.tipo === 'Sala de estudo' && !s.manutencao && !reservasHoje.some(
+        (r) => r.sala === s.id && r.status !== 'cancelada' && r.inicio <= hora && hora < r.fim));
+      const blocos = [...new Set(livres.map((s) => s.bloco))].sort().map((b) => `no Bloco ${b}`);
+
+      texto.textContent = blocos.length
+        ? `Agora há salas livres ${new Intl.ListFormat('pt-BR').format(blocos)}.`
+        : 'Nenhuma sala de estudo livre agora.';
+    }
+
+    // ---------- Carrega tudo ----------
+    async function carregar() {
+      const app = await montarApp({ ativo: 'inicio', migalhas: ['Portal do aluno', 'Início'] });
+      usuario = app.usuario;
+      avisos = app.avisos;
+
+      try {
+        const hoje = textoDoDia(agoraDemo());
+        let reservasHoje, salas;
+        [reservasHoje, salas, eventos, calendario] = await Promise.all([
+          listarReservas(hoje), listarSalas(), listarEventos(), listarCalendario(),
+        ]);
+
+        const aulas = minhasAulas(reservasHoje);
+        const proxima = acharProxima(aulas);
+        const novos = avisosNovos(avisos, usuario);
+
+        mostrarSaudacao(aulas, proxima, salas);
+        mostrarProxima(proxima, salas);
+        mostrarSemestre(aulas, novos);
+        mostrarAulas(aulas, proxima);
+        mostrarAvisos(novos);
+        mostrarCompromissos();
+        mostrarEvento();
+        mostrarSalasDeEstudo(salas, reservasHoje);
+
+        if (!inicioDaSemana) inicioDaSemana = segundaDaSemana(agoraDemo());
+        await mostrarSemana();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível carregar', texto: 'O servidor está rodando?', tipo: 'erro' });
+      }
+    }
+
+    // Setas do calendário: semana anterior / seguinte
+    document.getElementById('semana-anterior').addEventListener('click', () => {
+      inicioDaSemana.setDate(inicioDaSemana.getDate() - 7);
+      mostrarSemana();
+    });
+    document.getElementById('semana-seguinte').addEventListener('click', () => {
+      inicioDaSemana.setDate(inicioDaSemana.getDate() + 7);
+      mostrarSemana();
+    });
+
+    // ---------- Tempo real ----------
+    // Aviso novo que é para este aluno → toast + recarrega a tela.
+    // Outras mudanças (reserva criada/alterada, problema em sala) → só recarrega.
+    ouvirTempoReal({
+      'aviso:novo': (aviso) => {
+        if (usuario && avisosDoUsuario([aviso], usuario).length) {
+          mostrarToast({
+            titulo: aviso.tipo === 'sala-alterada' ? 'Sua sala mudou' : aviso.titulo,
+            texto: aviso.texto,
+          });
+        }
+        carregar();
+      },
+      'reserva:criada': carregar,
+      'reserva:alterada': carregar,
+      'sala:problema': carregar,
+    });
+
+    carregar();
+  </script>
+</body>
+</html>

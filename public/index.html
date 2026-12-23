@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <main class="login">
+
+    <!-- Painel esquerdo: marca + mapa do campus com o status de cada bloco -->
+    <section class="login-painel" aria-label="Mapa do campus">
+      <div class="login-marca">
+        <img src="assets/login-marca.svg" width="37.4" height="37.4" alt="">
+        salacerta
+      </div>
+
+      <div class="login-mapa-area">
+        <div class="login-mapa">
+          <img src="assets/login-mapa.svg" width="596" height="643"
+               alt="Mapa do campus UnC Mafra com os blocos A a G">
+
+          <span class="losango login-marcador losango--a">A<i class="status status--livre" title="Livre"></i></span>
+          <span class="losango login-marcador losango--b">B<i class="status status--manutencao" title="Manutenção"></i></span>
+          <span class="losango login-marcador losango--c">C<i class="status status--ocupada" title="Ocupada"></i></span>
+          <span class="losango login-marcador losango--d">D<i class="status status--em-breve" title="Em breve"></i></span>
+          <span class="losango login-marcador losango--e">E<i class="status status--livre" title="Livre"></i></span>
+          <span class="losango login-marcador losango--f">F</span>
+          <span class="losango login-marcador losango--g">G<i class="status status--ocupada" title="Ocupada"></i></span>
+        </div>
+      </div>
+
+      <ul class="login-legenda">
+        <li><i class="status status--livre"></i>Livre</li>
+        <li><i class="status status--em-breve"></i>Em breve</li>
+        <li><i class="status status--ocupada"></i>Ocupada</li>
+        <li><i class="status status--manutencao"></i>Manutenção</li>
+      </ul>
+      <p class="login-rodape">Universidade do Contestado · Campus Mafra</p>
+    </section>
+
+    <!-- Lado direito: formulário de entrada -->
+    <section class="login-form-area">
+      <form class="login-form" id="form-login" novalidate>
+        <p class="label">Portal do aluno</p>
+        <h1 class="login-titulo">Sua sala certa, <span>na hora certa.</span></h1>
+        <p class="login-sub">Entre com a mesma matrícula e senha do e-Mestre.</p>
+
+        <div class="login-campo">
+          <label class="campo-rotulo" for="matricula">Matrícula</label>
+          <input class="campo" id="matricula" name="matricula" type="text"
+                 value="aluno" autocomplete="username" autofocus>
+          <p class="campo-msg-erro" id="erro-matricula" hidden></p>
+        </div>
+
+        <div class="login-campo">
+          <label class="campo-rotulo" for="senha">Senha</label>
+          <div class="campo-com-acao">
+            <input class="campo" id="senha" name="senha" type="password"
+                   value="1234567890" autocomplete="current-password">
+            <button class="campo-acao" type="button" id="limpar-senha" aria-label="Limpar senha">
+              <img src="assets/icones/limpar.svg" width="9.648" height="9.648" alt="">
+            </button>
+          </div>
+        </div>
+
+        <div class="login-opcoes">
+          <label class="caixa">
+            <input type="checkbox" id="manter-conectado" checked>
+            Manter conectado
+          </label>
+          <a class="link" href="#">Esqueci minha senha</a>
+        </div>
+
+        <button class="btn btn-primario btn-grande btn-bloco" type="submit">Entrar com e-Mestre</button>
+
+        <div class="login-ou">ou</div>
+
+        <a class="btn btn-secundario btn-grande btn-bloco" href="sala.html">
+          <img src="assets/icones/qr.svg" width="14.55" height="14.55" alt="">
+          Sou visitante — escanear QR da sala
+        </a>
+
+        <!-- Troca rápida de perfil durante a apresentação -->
+        <div class="login-demo" aria-label="Entrar com um perfil de demonstração">
+          <button class="btn-texto" type="button" data-perfil="aluno">Entrar como aluno</button>
+          <button class="btn-texto" type="button" data-perfil="professor">Entrar como professor</button>
+          <button class="btn-texto" type="button" data-perfil="coordenador">Entrar como coordenação</button>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Login de DEMONSTRAÇÃO: a matrícula é o id do perfil em data/usuarios.json
+    // (aluno, professor ou coordenador). Qualquer senha é aceita.
+    const form = document.getElementById('form-login');
+    const matricula = document.getElementById('matricula');
+    const senha = document.getElementById('senha');
+    const erroMatricula = document.getElementById('erro-matricula');
+
+    // Para onde cada perfil vai depois de entrar
+    const DESTINO = {
+      aluno: 'aluno.html',
+      professor: 'sala.html?id=B-204',
+      coordenador: 'coordenador.html',
+    };
+
+    function mostrarErro(mensagem) {
+      erroMatricula.textContent = mensagem;
+      erroMatricula.hidden = !mensagem;
+      matricula.setAttribute('aria-invalid', mensagem ? 'true' : 'false');
+    }
+
+    // Procura o perfil no servidor e, se existir, entra
+    async function entrar(id) {
+      mostrarErro('');
+      try {
+        const usuarios = await listarUsuarios();
+        const usuario = usuarios.find((u) => u.id === id.trim().toLowerCase());
+
+        if (!usuario || !DESTINO[usuario.id]) {
+          mostrarErro('Matrícula não encontrada');
+          matricula.focus();
+          return;
+        }
+
+        const manterConectado = document.getElementById('manter-conectado').checked;
+        salvarPerfil(usuario.id, manterConectado);
+        window.location.href = DESTINO[usuario.id];
+      } catch (erro) {
+        mostrarErro('Não foi possível falar com o servidor. Ele está rodando?');
+      }
+    }
+
+    form.addEventListener('submit', function (evento) {
+      evento.preventDefault();
+      entrar(matricula.value);
+    });
+
+    // Botões "Entrar como ..." (troca rápida na apresentação)
+    document.querySelectorAll('[data-perfil]').forEach(function (botao) {
+      botao.addEventListener('click', function () {
+        matricula.value = botao.dataset.perfil;
+        entrar(botao.dataset.perfil);
+      });
+    });
+
+    document.getElementById('limpar-senha').addEventListener('click', function () {
+      senha.value = '';
+      senha.focus();
+    });
+  </script>
+</body>
+</html>

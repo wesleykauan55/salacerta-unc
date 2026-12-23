@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espaços · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <div class="espacos">
+          <h1 class="pagina-titulo">Espaços</h1>
+          <p class="pagina-sub">Para alunos · Campus Mafra</p>
+
+          <!-- "Salas de estudo" mostra tudo; "Equipamentos" mostra só os equipamentos -->
+          <div class="segmentos segmentos--cheio segmentos--duas" role="group" aria-label="Escolher o que ver" id="abas">
+            <button class="segmento" type="button" data-aba="estudo" aria-pressed="true">Salas de estudo</button>
+            <button class="segmento" type="button" data-aba="equipamentos" aria-pressed="false">Equipamentos</button>
+          </div>
+
+          <!-- Salas de estudo livres agora -->
+          <section aria-labelledby="titulo-livres" id="secao-estudo">
+            <h2 class="espacos-titulo" id="titulo-livres">
+              Livres agora <span class="espacos-contagem" id="contagem">0</span>
+            </h2>
+            <ul class="estudo-lista" id="salas-estudo"></ul>
+          </section>
+
+          <!-- Equipamentos para empréstimo -->
+          <section aria-labelledby="titulo-equipamentos">
+            <h2 class="espacos-titulo" id="titulo-equipamentos">Equipamentos</h2>
+            <ul class="equipamentos" id="equipamentos"></ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Espaços: salas de estudo livres agora (com "Reservar") e
+    // equipamentos para empréstimo (com "Pedir").
+    // ==========================================================
+
+    // Ícone de caixa (Figma). Usa a cor do texto: azul ou cinza.
+    const ICONE_CAIXA = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>
+      </svg>`;
+
+    const FIM_DO_DIA = '22:30';          // última aula da noite (data/horarios.json)
+    const DURACAO_RESERVA_ESTUDO = 60;   // minutos reservados ao tocar em "Reservar"
+
+    let usuario = null;
+    let reservasHoje = [];
+
+    // 435 → "07:15"
+    function emHora(minutos) {
+      return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
+    }
+
+    // ---------- Abas ----------
+    function escolherAba(aba) {
+      document.querySelectorAll('#abas .segmento').forEach((botao) => {
+        botao.setAttribute('aria-pressed', String(botao.dataset.aba === aba));
+      });
+      document.getElementById('secao-estudo').hidden = aba === 'equipamentos';
+    }
+
+    document.getElementById('abas').addEventListener('click', (e) => {
+      const botao = e.target.closest('.segmento');
+      if (botao) escolherAba(botao.dataset.aba);
+    });
+
+    // ---------- Salas de estudo ----------
+    // Sala de estudo livre agora: sem manutenção e sem reserva neste horário.
+    // "até" = início da próxima reserva de hoje (ou o fim do dia).
+    function salasLivresAgora(salas) {
+      const agora = minutosDeAgora();
+      const livres = [];
+
+      for (const sala of salas) {
+        if (sala.tipo !== 'Sala de estudo' || sala.manutencao) continue;
+        const daSala = reservasHoje.filter((r) => r.sala === sala.id && r.status !== 'cancelada');
+        const ocupada = daSala.some((r) => emMinutos(r.inicio) <= agora && agora < emMinutos(r.fim));
+        if (ocupada) continue;
+
+        const proximas = daSala.map((r) => r.inicio).filter((inicio) => emMinutos(inicio) > agora).sort();
+        livres.push({ sala, ate: proximas[0] || FIM_DO_DIA });
+      }
+
+      // Quem fica livre por menos tempo aparece primeiro
+      return livres.sort((a, b) => a.ate.localeCompare(b.ate));
+    }
+
+    function mostrarSalas(salas) {
+      const livres = salasLivresAgora(salas);
+      document.getElementById('contagem').textContent = livres.length;
+
+      const lista = document.getElementById('salas-estudo');
+      if (!livres.length) {
+        lista.innerHTML = '<li class="card estudo-sala"><p class="card-meta">Nenhuma sala de estudo livre agora.</p></li>';
+        return;
+      }
+
+      // Só a primeira sala tem o botão azul (Figma)
+      lista.innerHTML = livres.map(({ sala, ate }, i) => `
+        <li class="card estudo-sala">
+          <span class="losango losango--${sala.bloco.toLowerCase()}" aria-hidden="true">${esc(sala.bloco)}</span>
+          <div>
+            <strong>${esc(sala.id)}</strong>
+            <span>até ${esc(ate)} · ${sala.capacidade} lugares</span>
+          </div>
+          <button class="btn ${i === 0 ? 'btn-primario' : 'btn-secundario'}" type="button"
+                  data-sala="${esc(sala.id)}" data-ate="${esc(ate)}">Reservar</button>
+        </li>`).join('');
+    }
+
+    // "Reservar": a sala fica com o aluno por 1 hora (ou até a próxima reserva)
+    document.getElementById('salas-estudo').addEventListener('click', async (e) => {
+      const botao = e.target.closest('button[data-sala]');
+      if (!botao) return;
+
+      const agora = minutosDeAgora();
+      const inicio = emHora(agora);
+      const fim = emHora(Math.min(agora + DURACAO_RESERVA_ESTUDO, emMinutos(botao.dataset.ate)));
+      botao.disabled = true;
+
+      try {
+        await criarReserva({
+          data: textoDoDia(agoraDemo()),
+          inicio,
+          fim,
+          sala: botao.dataset.sala,
+          alunos: 1,
+          recursos: [],
+          disciplina: 'Sala de estudo',
+          turma: 'Grupo de estudo',
+          professor: usuario.nome,
+        });
+        mostrarToast({ titulo: `${botao.dataset.sala} reservada`, texto: `Das ${inicio} às ${fim}` });
+        await carregarSalas();
+      } catch (erro) {
+        botao.disabled = false;
+        mostrarToast({ titulo: 'Não foi possível reservar', texto: erro.message, tipo: 'erro' });
+      }
+    });
+
+    async function carregarSalas() {
+      const [salas, reservas] = await Promise.all([listarSalas(), listarReservas(textoDoDia(agoraDemo()))]);
+      reservasHoje = reservas;
+      mostrarSalas(salas);
+    }
+
+    // ---------- Equipamentos ----------
+    function mostrarEquipamentos(equipamentos) {
+      document.getElementById('equipamentos').innerHTML = equipamentos.map((item) => {
+        const disponivel = item.disponiveis > 0;
+        const quantos = item.disponiveis === 1 ? '1 disponível' : `${item.disponiveis} disponíveis`;
+        return `
+          <li class="card equipamento ${disponivel ? '' : 'equipamento--indisponivel'}">
+            <span class="equipamento-icone">${ICONE_CAIXA}</span>
+            <h3>${esc(item.nome)}</h3>
+            <p>${disponivel ? quantos : 'Indisponível'}</p>
+            ${disponivel
+              ? `<button class="equipamento-pedir" type="button" data-id="${esc(item.id)}" data-nome="${esc(item.nome)}"
+                         aria-label="Pedir ${esc(item.nome)}">Pedir</button>`
+              : ''}
+          </li>`;
+      }).join('');
+    }
+
+    document.getElementById('equipamentos').addEventListener('click', async (e) => {
+      const botao = e.target.closest('.equipamento-pedir');
+      if (!botao) return;
+      botao.disabled = true;
+
+      try {
+        await pedirEquipamento(botao.dataset.id, usuario.id);
+        mostrarToast({ titulo: 'Pedido feito', texto: `${botao.dataset.nome} separado para você` });
+        await carregarEquipamentos();
+      } catch (erro) {
+        botao.disabled = false;
+        mostrarToast({ titulo: 'Não foi possível pedir', texto: erro.message, tipo: 'erro' });
+      }
+    });
+
+    async function carregarEquipamentos() {
+      mostrarEquipamentos(await listarEquipamentos());
+    }
+
+    // ---------- Início ----------
+    async function iniciar() {
+      const aba = new URLSearchParams(location.search).get('aba') === 'equipamentos' ? 'equipamentos' : 'estudo';
+      ({ usuario } = await montarApp({ ativo: aba, migalhas: ['Campus Mafra', 'Espaços'] }));
+      escolherAba(aba);
+
+      try {
+        await Promise.all([carregarSalas(), carregarEquipamentos()]);
+      } catch (erro) {
+        document.getElementById('salas-estudo').innerHTML =
+          '<li class="card estudo-sala"><p class="card-meta">Não foi possível falar com o servidor.</p></li>';
+      }
+    }
+
+    // Outro aparelho reservou uma sala ou pediu um equipamento: atualiza na hora
+    ouvirTempoReal({
+      'reserva:criada': carregarSalas,
+      'reserva:alterada': carregarSalas,
+      'equipamento:pedido': carregarEquipamentos,
+    });
+    iniciar();
+  </script>
+</body>
+</html>

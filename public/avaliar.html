@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avaliar sala · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="tela-detalhe">
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js (no celular ficam escondidos) -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <div class="avaliar">
+          <a class="voltar" href="sala.html?id=B-204" id="voltar">
+            <span class="voltar-circulo" aria-hidden="true"><img src="assets/icones/voltar-cinza.svg" width="18" height="18" alt=""></span>
+            <span id="voltar-texto">Voltar</span>
+          </a>
+
+          <h1 class="pagina-titulo">Como foi a aula?</h1>
+          <p class="pagina-sub" id="aula"></p>
+
+          <form id="form-avaliacao" novalidate>
+            <!-- Uma linha de 5 estrelas para cada critério (montadas pelo JS) -->
+            <div class="card notas" id="notas"></div>
+
+            <p class="avaliar-rotulo" id="melhorar-titulo">ALGO PARA MELHORAR?</p>
+            <div class="chips" role="group" aria-labelledby="melhorar-titulo" id="melhorar"></div>
+
+            <button class="btn btn-primario avaliar-enviar" type="submit" id="enviar">Enviar avaliação</button>
+          </form>
+
+          <h2 class="achados-titulo">Achados e perdidos</h2>
+          <ul class="achados" id="achados"></ul>
+          <button class="btn btn-secundario achados-registrar" type="button" id="registrar">
+            <span class="icone" aria-hidden="true"><img src="assets/icones/mais-escuro.svg" alt=""></span>
+            Registrar objeto encontrado
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: registrar objeto encontrado (mesmo componente de modal do Design System) -->
+  <div class="modal-fundo" id="modal-achado" hidden>
+    <form class="modal" role="dialog" aria-modal="true" aria-labelledby="achado-titulo" id="form-achado" novalidate>
+      <div class="modal-corpo">
+        <button class="btn-icone modal-fechar" type="button" data-fechar aria-label="Fechar">
+          <img src="assets/icones/fechar.svg" width="10.5975" height="10.5975" alt="">
+        </button>
+
+        <h2 class="modal-titulo" id="achado-titulo">Registrar objeto encontrado</h2>
+        <p class="modal-texto">Entregue o objeto na secretaria. Ele aparece na lista para quem perdeu.</p>
+
+        <div class="form-campo">
+          <label class="campo-rotulo" for="achado-objeto">O que você encontrou?</label>
+          <input class="campo" id="achado-objeto" maxlength="60" placeholder="Ex.: Casaco preto" autocomplete="off">
+          <p class="campo-msg-erro" id="achado-erro" hidden></p>
+        </div>
+      </div>
+
+      <div class="modal-rodape">
+        <button class="btn btn-secundario" type="button" data-fechar>Cancelar</button>
+        <button class="btn btn-primario" type="submit">Registrar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Avaliar sala: notas de 1 a 5 para limpeza, temperatura e
+    // carteiras, o que pode melhorar, e achados e perdidos.
+    // A aula vem da URL (avaliar.html?reserva=1); sem ela, usamos
+    // a última aula do usuário hoje.
+    // ==========================================================
+
+    const CRITERIOS = [
+      { id: 'limpeza', nome: 'Limpeza' },
+      { id: 'temperatura', nome: 'Temperatura' },
+      { id: 'carteiras', nome: 'Carteiras' },
+    ];
+    const MELHORIAS = ['Ar-cond. fraco', 'Faltam tomadas', 'Barulho'];
+
+    const ESTRELA = `
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
+              fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>
+      </svg>`;
+    const CHECK = `
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>`;
+    const ICONE_CAIXA = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>
+      </svg>`;
+
+    let usuario = null;
+    let aula = null;
+    const modal = document.getElementById('modal-achado');
+
+    // ---------- Estrelas ----------
+    function montarNotas() {
+      document.getElementById('notas').innerHTML = CRITERIOS.map((c) => `
+        <fieldset class="nota">
+          <legend>${c.nome}</legend>
+          <div class="estrelas">
+            ${[1, 2, 3, 4, 5].map((n) => `
+              <label class="estrela">
+                <input type="radio" name="${c.id}" value="${n}" aria-label="${c.nome}: ${n} de 5">
+                ${ESTRELA}
+              </label>`).join('')}
+          </div>
+        </fieldset>`).join('');
+    }
+
+    // Acende as estrelas até a nota escolhida
+    function pintarEstrelas(fieldset) {
+      const escolhida = fieldset.querySelector('input:checked');
+      const nota = escolhida ? Number(escolhida.value) : 0;
+      fieldset.querySelectorAll('.estrela').forEach((estrela, i) => {
+        estrela.classList.toggle('estrela--acesa', i < nota);
+      });
+    }
+
+    document.getElementById('notas').addEventListener('change', (e) => {
+      pintarEstrelas(e.target.closest('.nota'));
+    });
+
+    // ---------- Algo para melhorar? ----------
+    function montarMelhorias() {
+      document.getElementById('melhorar').innerHTML = MELHORIAS.map((m) => `
+        <button class="chip" type="button" aria-pressed="false" data-melhoria="${esc(m)}">${CHECK}${esc(m)}</button>`).join('');
+    }
+
+    document.getElementById('melhorar').addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (chip) chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+    });
+
+    // Já avaliou esta aula: mostra as notas e os chips que enviou
+    function mostrarAvaliacaoEnviada(avaliacao) {
+      for (const c of CRITERIOS) {
+        const estrela = document.querySelector(`input[name="${c.id}"][value="${avaliacao.notas[c.id]}"]`);
+        if (estrela) {
+          estrela.checked = true;
+          pintarEstrelas(estrela.closest('.nota'));
+        }
+      }
+      document.querySelectorAll('.chip').forEach((chip) => {
+        chip.setAttribute('aria-pressed', String(avaliacao.melhorar.includes(chip.dataset.melhoria)));
+      });
+      marcarComoEnviada();
+    }
+
+    // ---------- Enviar ----------
+    function marcarComoEnviada() {
+      const botao = document.getElementById('enviar');
+      botao.disabled = true;
+      botao.textContent = 'Avaliação enviada';
+      document.querySelectorAll('#form-avaliacao input, #form-avaliacao .chip').forEach((campo) => { campo.disabled = true; });
+    }
+
+    document.getElementById('form-avaliacao').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!aula) return;
+
+      const notas = {};
+      for (const c of CRITERIOS) {
+        const escolhida = document.querySelector(`input[name="${c.id}"]:checked`);
+        if (escolhida) notas[c.id] = Number(escolhida.value);
+      }
+      const faltando = CRITERIOS.filter((c) => !notas[c.id]).map((c) => c.nome.toLowerCase());
+      if (faltando.length) {
+        mostrarToast({ titulo: 'Faltam notas', texto: `Dê estrelas para ${new Intl.ListFormat('pt-BR').format(faltando)}`, tipo: 'erro' });
+        return;
+      }
+      const melhorar = [...document.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.melhoria);
+
+      try {
+        await avaliarSala({ reserva: aula.id, notas, melhorar });
+        marcarComoEnviada();
+        mostrarToast({ titulo: 'Avaliação enviada', texto: `Obrigado por avaliar a ${aula.sala}.` });
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível enviar', texto: erro.message, tipo: 'erro' });
+      }
+    });
+
+    // ---------- Achados e perdidos ----------
+    // "Hoje 06:40 · na secretaria", "Ontem 21:10 · na secretaria"
+    function quandoFoiAchado(achado) {
+      const dias = Math.round((paraData(achado.encontradoEm.slice(0, 10)) - paraData(textoDoDia(agoraDemo()))) / 86400000);
+      const dia = dias === 0 ? 'Hoje' : dias === -1 ? 'Ontem' : dataCurta(paraData(achado.encontradoEm));
+      return `${dia} ${achado.encontradoEm.slice(11, 16)} · ${achado.local}`;
+    }
+
+    async function carregarAchados() {
+      const achados = await listarAchados();
+      document.getElementById('achados').innerHTML = achados.length
+        ? achados.map((a) => `
+            <li class="card achado">
+              <span class="achado-icone" aria-hidden="true">${ICONE_CAIXA}</span>
+              <div>
+                <strong>${esc(a.objeto)}</strong>
+                <span>${esc(quandoFoiAchado(a))}</span>
+              </div>
+            </li>`).join('')
+        : '<li class="card achado"><span>Nenhum objeto perdido por enquanto.</span></li>';
+    }
+
+    document.getElementById('registrar').addEventListener('click', () => {
+      document.getElementById('achado-objeto').value = '';
+      document.getElementById('achado-erro').hidden = true;
+      abrirModal(modal);
+      document.getElementById('achado-objeto').focus();
+    });
+
+    document.getElementById('form-achado').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const campo = document.getElementById('achado-objeto');
+      const erroCampo = document.getElementById('achado-erro');
+      if (!campo.value.trim()) {
+        erroCampo.textContent = 'Diga qual objeto você encontrou';
+        erroCampo.hidden = false;
+        campo.focus();
+        return;
+      }
+      try {
+        const achado = await registrarAchado({ objeto: campo.value, sala: aula ? aula.sala : null });
+        fecharModal(modal);
+        mostrarToast({ titulo: 'Objeto registrado', texto: `${achado.objeto} · entregue na secretaria` });
+        // A lista atualiza pelo evento achado:novo
+      } catch (erro) {
+        erroCampo.textContent = erro.message;
+        erroCampo.hidden = false;
+      }
+    });
+
+    // ---------- Qual aula avaliar ----------
+    // Aulas do usuário: aluno pelas disciplinas, professor pelo nome, coordenação vê todas
+    function ehMinhaAula(reserva) {
+      if (usuario.perfil === 'aluno') return (usuario.disciplinas || []).includes(reserva.disciplina);
+      if (usuario.perfil === 'professor') return reserva.professor === usuario.nome;
+      return true;
+    }
+
+    async function acharAula() {
+      const idPedido = Number(new URLSearchParams(location.search).get('reserva'));
+      const reservas = await listarReservas(idPedido ? '' : textoDoDia(agoraDemo()));
+      if (idPedido) return reservas.find((r) => r.id === idPedido) || null;
+
+      // Última aula que já começou; se nenhuma começou ainda, a primeira do dia
+      const minhas = reservas.filter((r) => r.status === 'ativa' && ehMinhaAula(r));
+      const agora = minutosDeAgora();
+      const comecaram = minhas.filter((r) => emMinutos(r.inicio) <= agora);
+      return comecaram.at(-1) || minhas[0] || null;
+    }
+
+    function mostrarAula() {
+      document.getElementById('voltar').href = `sala.html?id=${encodeURIComponent(aula.sala)}`;
+      document.getElementById('voltar-texto').textContent = `Sala ${aula.sala}`;
+      document.getElementById('aula').textContent = `${aula.sala} · ${aula.disciplina} · ${aula.professor}`;
+    }
+
+    // ---------- Início ----------
+    async function iniciar() {
+      ({ usuario } = await montarApp({ ativo: null, migalhas: ['Campus Mafra', 'Avaliar sala'] }));
+      montarNotas();
+      montarMelhorias();
+
+      try {
+        aula = await acharAula();
+        if (aula) {
+          mostrarAula();
+          const avaliacoes = await listarAvaliacoes(aula.id);
+          const minha = avaliacoes.find((a) => a.usuario === usuario.id);
+          if (minha) mostrarAvaliacaoEnviada(minha);
+        } else {
+          document.getElementById('aula').textContent = 'Nenhuma aula sua hoje para avaliar.';
+          document.getElementById('enviar').disabled = true;
+        }
+        await carregarAchados();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível carregar', texto: 'O servidor está rodando?', tipo: 'erro' });
+      }
+    }
+
+    ouvirTempoReal({ 'achado:novo': carregarAchados });
+    iniciar();
+  </script>
+</body>
+</html>

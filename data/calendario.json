@@ -1,0 +1,9 @@
+{
+  "_aviso": "Calendário acadêmico (textos do Figma). 'tipo' define a cor da barrinha: provas, evento, semestre, matricula. 'tituloCurto' é usado nos cards da tela Avisos.",
+  "calendario": [
+    { "id": 1, "titulo": "Semana de provas", "tituloCurto": "Provas", "inicio": "2026-12-07", "fim": "2026-12-11", "tipo": "provas" },
+    { "id": 2, "titulo": "Semana Acadêmica de SI", "inicio": "2026-12-09", "fim": "2026-12-09", "tipo": "evento" },
+    { "id": 3, "titulo": "Fim do semestre", "inicio": "2026-12-18", "fim": "2026-12-18", "tipo": "semestre" },
+    { "id": 4, "titulo": "Rematrícula", "inicio": "2027-02-02", "fim": "2027-02-02", "tipo": "matricula" }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "_aviso": "Números iniciais do painel da coordenação. 'conflitosEvitadosNoMes' sobe +1 cada vez que o sistema barra uma reserva em conflito.",
+  "conflitosEvitadosNoMes": 12
+}

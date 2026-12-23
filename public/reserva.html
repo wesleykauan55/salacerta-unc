@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova reserva · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu e cabeçalho são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <h1 class="pagina-titulo">Nova reserva</h1>
+        <p class="pagina-sub">Preencha a aula e o sistema sugere a sala ideal.</p>
+
+        <div class="reserva-layout">
+
+          <!-- Formulário: dados da aula -->
+          <form class="card reserva-form" id="form-reserva" novalidate>
+            <h2 class="card-titulo">Dados da aula</h2>
+            <p class="card-meta">O sistema confere conflitos, capacidade e manutenção.</p>
+
+            <div class="form-campo">
+              <label class="campo-rotulo" for="disciplina">Disciplina e turma</label>
+              <div class="campo-com-icone">
+                <span class="icone" aria-hidden="true"><img src="assets/icones/livro.svg" width="15.8475" height="13.9725" alt=""></span>
+                <input class="campo campo-medio" id="disciplina" type="text" value="Banco de Dados — 3º SI">
+              </div>
+            </div>
+
+            <div class="form-campo">
+              <label class="campo-rotulo" for="dia">Dia</label>
+              <div class="campo-com-icone">
+                <span class="icone" aria-hidden="true"><img src="assets/icones/calendario.svg" width="15.0975" height="15.8475" alt=""></span>
+                <input class="campo campo-medio" id="dia" type="date" value="2026-12-03">
+              </div>
+            </div>
+
+            <div class="form-campo">
+              <label class="campo-rotulo" for="horario">Horário</label>
+              <div class="campo-com-icone">
+                <span class="icone" aria-hidden="true"><img src="assets/icones/relogio.svg" width="15.0975" height="15.0975" alt=""></span>
+                <!-- As opções vêm de data/horarios.json (GET /api/horarios) -->
+                <select class="campo campo-medio" id="horario"></select>
+              </div>
+            </div>
+
+            <div class="form-campo">
+              <label class="campo-rotulo" for="alunos">Número de alunos</label>
+              <div class="campo-com-icone">
+                <span class="icone" aria-hidden="true"><img src="assets/icones/pessoas.svg" width="16.5975" height="14.7225" alt=""></span>
+                <input class="campo campo-medio" id="alunos" type="number" min="1" value="38">
+              </div>
+            </div>
+
+            <fieldset class="recursos">
+              <legend class="campo-rotulo">Recursos necessários</legend>
+              <div class="recursos-grade">
+                <label class="caixa recurso"><input type="checkbox" name="recurso" value="projetor" checked>Projetor</label>
+                <label class="caixa recurso"><input type="checkbox" name="recurso" value="computadores">Computadores</label>
+                <label class="caixa recurso"><input type="checkbox" name="recurso" value="ar" checked>Ar-condicionado</label>
+                <label class="caixa recurso"><input type="checkbox" name="recurso" value="acessivel">Acessível</label>
+              </div>
+            </fieldset>
+
+            <p class="campo-msg-erro" id="erro-form" hidden></p>
+
+            <button class="btn btn-primario btn-bloco" type="submit" id="botao-buscar">
+              <span class="icone" aria-hidden="true"><img src="assets/icones/busca-branco.svg" width="14.175" height="14.175" alt=""></span>
+              Buscar melhores salas
+            </button>
+            <p class="reserva-nota">Sugestões ordenadas por compatibilidade</p>
+          </form>
+
+          <!-- Resultado: salas sugeridas -->
+          <section aria-labelledby="titulo-sugestoes">
+            <div class="sugestoes-cabecalho">
+              <h2 id="titulo-sugestoes">Salas sugeridas</h2>
+              <span class="sugestoes-total" id="total-sugestoes"></span>
+            </div>
+            <ul class="sugestoes-lista" id="lista-sugestoes" aria-live="polite"></ul>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: aviso de conflito (Figma 27:606) -->
+  <div class="modal-fundo" id="modal-conflito" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conflito-titulo">
+      <div class="modal-corpo">
+        <span class="modal-icone" aria-hidden="true"><img src="assets/icones/alerta.svg" width="22.3362" height="20.0464" alt=""></span>
+        <button class="btn-icone modal-fechar" type="button" data-fechar aria-label="Fechar">
+          <img src="assets/icones/fechar.svg" width="10.5975" height="10.5975" alt="">
+        </button>
+
+        <h2 class="modal-titulo" id="conflito-titulo"></h2>
+        <p class="modal-texto" id="conflito-texto"></p>
+
+        <p class="label alternativas-titulo" id="alternativas-titulo">Alternativas livres no mesmo horário</p>
+        <fieldset class="alternativas" id="alternativas" aria-labelledby="alternativas-titulo"></fieldset>
+      </div>
+
+      <div class="modal-rodape">
+        <a class="btn btn-fantasma" id="ver-agenda" href="#"></a>
+        <button class="btn btn-secundario" type="button" data-fechar>Cancelar</button>
+        <button class="btn btn-primario" type="button" id="usar-alternativa"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // Coordenação tem o item "Nova reserva" no menu; o professor só tem "Reservas"
+    montarApp({ ativo: lerPerfil() === 'coordenador' ? 'nova-reserva' : 'reservas', migalhas: ['Reservas', 'Nova reserva'] });
+
+    const form = document.getElementById('form-reserva');
+    const lista = document.getElementById('lista-sugestoes');
+    const total = document.getElementById('total-sugestoes');
+    const erroForm = document.getElementById('erro-form');
+    const botaoBuscar = document.getElementById('botao-buscar');
+    const modal = document.getElementById('modal-conflito');
+
+    // Último pedido buscado (é ele que vai para a reserva, mesmo que o formulário mude depois)
+    let pedidoAtual = null;
+
+    const NOMES_RECURSOS = { projetor: 'Projetor', computadores: 'Computadores', ar: 'Ar-condicionado', som: 'Som' };
+    const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+    // "Bloco G · térreo · 45 lugares"
+    function localDaSala(sala) {
+      const andar = sala.andar === 0 ? 'térreo' : `${sala.andar}º andar`;
+      return `Bloco ${sala.bloco} · ${andar} · ${sala.capacidade} lugares`;
+    }
+
+    // "na quinta" / "no sábado"
+    function diaPorExtenso(data) {
+      const dia = DIAS[new Date(data + 'T12:00').getDay()];
+      return (dia === 'sábado' || dia === 'domingo' ? 'no ' : 'na ') + dia;
+    }
+
+    // "Profa. Júlia Santos" → "a Profa. Júlia Santos"
+    function comArtigo(professor) {
+      if (professor.startsWith('Profa')) return 'a ' + professor;
+      if (professor.startsWith('Prof')) return 'o ' + professor;
+      return professor;
+    }
+
+    // Lê o formulário. Devolve { pedido, aula } ou mostra o erro e devolve null.
+    function lerFormulario() {
+      const [disciplina, turma] = document.getElementById('disciplina').value.split(/\s+[—–-]\s+/);
+      const [inicio, fim] = document.getElementById('horario').value.split('-');
+      const recursos = [...form.querySelectorAll('input[name="recurso"]:checked')].map((c) => c.value);
+      const pedido = {
+        data: document.getElementById('dia').value,
+        inicio,
+        fim,
+        alunos: Number(document.getElementById('alunos').value),
+        recursos,
+      };
+
+      let erro = '';
+      if (!disciplina || !turma) erro = 'Escreva a disciplina e a turma separadas por travessão. Ex.: Banco de Dados — 3º SI';
+      else if (!pedido.data) erro = 'Escolha o dia da aula';
+      else if (!Number.isInteger(pedido.alunos) || pedido.alunos < 1) erro = 'Informe o número de alunos';
+
+      erroForm.textContent = erro;
+      erroForm.hidden = !erro;
+      if (erro) return null;
+
+      return { pedido, aula: { disciplina: disciplina.trim(), turma: turma.trim() } };
+    }
+
+    // Monta o card de uma sala sugerida
+    function htmlSugestao(sugestao, ehMelhor) {
+      const { sala, sobra, compatibilidade } = sugestao;
+      const chips = sala.recursos.map((r) => `<span class="chip">${esc(NOMES_RECURSOS[r] || r)}</span>`).join('');
+      const lugares = sobra === 1 ? 'Sobra 1 lugar' : sobra === 0 ? 'Lotação exata' : `Sobram ${sobra} lugares`;
+
+      return `
+        <li class="card sugestao ${ehMelhor ? 'sugestao--melhor' : ''}">
+          <div class="sugestao-topo">
+            <span class="losango losango--${sala.bloco.toLowerCase()}" aria-hidden="true">${esc(sala.bloco)}</span>
+            <div class="sugestao-info">
+              <div class="sugestao-nome">
+                <h3>${esc(sala.id)}</h3>
+                ${ehMelhor ? '<span class="selo-melhor"><img src="assets/icones/brilho.svg" width="11.4492" height="12.6092" alt="">Melhor opção</span>' : ''}
+              </div>
+              <p class="sugestao-local">${esc(localDaSala(sala))}</p>
+            </div>
+            <p class="sugestao-pct"><strong>${compatibilidade}%</strong><span>compatível</span></p>
+          </div>
+          <div class="barra" aria-hidden="true"><span style="width: ${compatibilidade}%"></span></div>
+          <div class="sugestao-rodape">
+            ${chips}
+            <span class="chip">${lugares}</span>
+            <button class="btn ${ehMelhor ? 'btn-primario' : 'btn-secundario'}" type="button" data-sala="${esc(sala.id)}">Reservar</button>
+          </div>
+        </li>`;
+    }
+
+    // Busca as sugestões no servidor e mostra na tela
+    async function buscar() {
+      const lido = lerFormulario();
+      if (!lido) return;
+
+      botaoBuscar.disabled = true;
+      try {
+        const sugestoes = await buscarSugestoes(lido.pedido);
+        pedidoAtual = lido;
+
+        total.textContent = sugestoes.length === 1 ? '1 resultado' : `${sugestoes.length} resultados`;
+        lista.innerHTML = sugestoes.length
+          ? sugestoes.map((s, i) => htmlSugestao(s, i === 0)).join('')
+          : `<li class="estado-vazio">
+               <p class="estado-vazio-titulo">Nenhuma sala livre com esses critérios</p>
+               <p class="estado-vazio-texto">Tente outro horário ou tire algum recurso.</p>
+             </li>`;
+      } catch (erro) {
+        erroForm.textContent = erro.message;
+        erroForm.hidden = false;
+      } finally {
+        botaoBuscar.disabled = false;
+      }
+    }
+
+    // Tenta reservar a sala. Se der conflito (409), abre o modal com alternativas.
+    async function reservar(idSala) {
+      const { pedido, aula } = pedidoAtual;
+      try {
+        const reserva = await criarReserva({ ...pedido, ...aula, sala: idSala });
+        fecharModal(modal);
+        const dia = new Date(reserva.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        mostrarToast({ titulo: 'Reserva confirmada', texto: `${reserva.sala} · ${dia} ${reserva.inicio}–${reserva.fim}` });
+        buscar(); // a sala reservada sai da lista
+      } catch (erro) {
+        if (erro.status === 409) abrirConflito(erro.dados, idSala);
+        else mostrarToast({ titulo: 'Não foi possível reservar', texto: erro.message, tipo: 'erro' });
+      }
+    }
+
+    // Preenche e abre o modal de conflito
+    function abrirConflito(dados, idSala) {
+      const c = dados.conflitoCom;
+      let texto;
+      if (c) {
+        const professor = c.professor ? ` com ${comArtigo(c.professor)}` : '';
+        // \u00a0 = espaço que não quebra linha (o horário "07:30 – 09:10" fica sempre junto)
+        texto = `${idSala} tem ${c.disciplina} (${c.turma})${professor} ${diaPorExtenso(c.data)}, ${c.inicio}\u00a0–\u00a0${c.fim}.`;
+      } else {
+        const problema = dados.sala && dados.sala.problema ? `: ${textoDoProblema(dados.sala.problema)}` : '';
+        texto = `${idSala} está em manutenção${problema}.`;
+      }
+
+      document.getElementById('conflito-titulo').textContent = dados.erro;
+      document.getElementById('conflito-texto').textContent = texto;
+
+      // Figma mostra as 2 melhores alternativas
+      const alternativas = dados.alternativas.slice(0, 2);
+      document.getElementById('alternativas').innerHTML = alternativas.length
+        ? alternativas.map((a, i) => `
+            <label class="alternativa">
+              <input class="radio" type="radio" name="alternativa" value="${esc(a.sala.id)}" ${i === 0 ? 'checked' : ''}>
+              <span class="sala"><span class="losango losango--${a.sala.bloco.toLowerCase()}" aria-hidden="true"></span>${esc(a.sala.id)}</span>
+              <span class="alternativa-meta">${a.compatibilidade}% compatível · ${a.sala.capacidade} lugares</span>
+            </label>`).join('')
+        : '<p class="modal-texto">Nenhuma outra sala livre nesse horário.</p>';
+
+      const verAgenda = document.getElementById('ver-agenda');
+      verAgenda.textContent = `Ver agenda da ${idSala}`;
+      verAgenda.href = 'sala.html?id=' + encodeURIComponent(idSala);
+
+      const usar = document.getElementById('usar-alternativa');
+      usar.hidden = !alternativas.length;
+      if (alternativas.length) usar.textContent = `Usar ${alternativas[0].sala.id}`;
+
+      abrirModal(modal);
+    }
+
+    // ---------- Eventos ----------
+    form.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      buscar();
+    });
+
+    // Botões "Reservar" dos cards (a lista é recriada a cada busca)
+    lista.addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-sala]');
+      if (botao) reservar(botao.dataset.sala);
+    });
+
+    // Trocar a alternativa muda o texto do botão: "Usar A-105"
+    document.getElementById('alternativas').addEventListener('change', (evento) => {
+      document.getElementById('usar-alternativa').textContent = `Usar ${evento.target.value}`;
+    });
+
+    document.getElementById('usar-alternativa').addEventListener('click', () => {
+      const escolhida = modal.querySelector('input[name="alternativa"]:checked');
+      if (escolhida) reservar(escolhida.value);
+    });
+
+    // Preenche o campo Horário com os horários fixos, agrupados por turno
+    async function carregarHorarios() {
+      const horarios = await listarHorarios();
+      const turnos = [...new Set(horarios.map((h) => h.turno))];
+      document.getElementById('horario').innerHTML = turnos.map((turno) => `
+        <optgroup label="${esc(turno)}">
+          ${horarios.filter((h) => h.turno === turno)
+            .map((h) => `<option value="${h.inicio}-${h.fim}">${h.inicio} – ${h.fim}</option>`).join('')}
+        </optgroup>`).join('');
+    }
+
+    // Já abre a tela com sugestões, como no Figma
+    carregarHorarios().then(buscar);
+  </script>
+</body>
+</html>

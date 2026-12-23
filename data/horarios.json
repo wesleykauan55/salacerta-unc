@@ -1,0 +1,11 @@
+{
+  "_aviso": "Horários fixos das aulas. Usados no formulário de reserva e nas colunas do painel de ocupação.",
+  "horarios": [
+    { "id": "M1", "turno": "Manhã", "inicio": "07:30", "fim": "09:10" },
+    { "id": "M2", "turno": "Manhã", "inicio": "09:20", "fim": "11:00" },
+    { "id": "T1", "turno": "Tarde", "inicio": "13:30", "fim": "15:10" },
+    { "id": "T2", "turno": "Tarde", "inicio": "15:20", "fim": "17:00" },
+    { "id": "N1", "turno": "Noite", "inicio": "19:00", "fim": "20:40" },
+    { "id": "N2", "turno": "Noite", "inicio": "20:50", "fim": "22:30" }
+  ]
+}

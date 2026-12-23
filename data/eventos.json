@@ -1,0 +1,49 @@
+{
+  "_aviso": "Eventos de EXEMPLO (textos do Figma). 'inscritosAntes' = inscrições feitas fora da demonstração; total = inscritosAntes + inscritos.length. \"tipo\" é a etiqueta do detalhe (PALESTRA); \"fim\" é o horário de término; a reserva 16 reserva o Auditório para o evento 1.",
+  "eventos": [
+    {
+      "id": 1,
+      "titulo": "Segurança da Informação na prática",
+      "tipo": "Palestra",
+      "tituloCurto": "Segurança da Informação",
+      "resumo": "Palestra com convidado da área",
+      "palestrante": "Convidado da área de segurança",
+      "data": "2026-12-04T19:00",
+      "fim": "21:00",
+      "sala": "Auditório",
+      "bloco": "A",
+      "vagas": 120,
+      "inscritosAntes": 85,
+      "inscritos": [
+        "aluno"
+      ],
+      "horasComplementares": 3
+    },
+    {
+      "id": 2,
+      "titulo": "Semana Acadêmica de SI",
+      "tipo": "Semana acadêmica",
+      "data": "2026-12-09T08:00",
+      "dataFim": "2026-12-11",
+      "sala": "Bloco E",
+      "bloco": "E",
+      "vagas": 300,
+      "inscritosAntes": 140,
+      "inscritos": [],
+      "horasComplementares": 10
+    },
+    {
+      "id": 3,
+      "titulo": "Workshop de Figma",
+      "tipo": "Workshop",
+      "data": "2026-12-11T14:00",
+      "fim": "17:00",
+      "sala": "Lab 3",
+      "bloco": "C",
+      "vagas": 30,
+      "inscritosAntes": 12,
+      "inscritos": [],
+      "horasComplementares": 4
+    }
+  ]
+}

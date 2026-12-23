@@ -1,0 +1,3654 @@
+/* ==========================================================
+   SalaCerta UnC — componentes e layout
+   Base: Figma "✦ Portal v3"
+     - frame 26:3  (Design System v3)
+     - frame 28:51 (Microinterações: hover / clique)
+   Todas as cores, fontes, raios e sombras vêm de tokens.css.
+   ========================================================== */
+
+@import url("tokens.css");
+
+/* ----------------------------------------------------------
+   1. Utilitários simples
+   ---------------------------------------------------------- */
+img { display: block; max-width: 100%; }
+
+a { color: inherit; text-decoration: none; }
+
+/* Esconde o texto na tela, mas o leitor de tela continua lendo */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* O atributo hidden sempre esconde, mesmo em elementos com display próprio */
+[hidden] { display: none !important; }
+
+/* Mantém um trecho na mesma linha (ex.: "09:20 – 11:00") */
+.sem-quebra { white-space: nowrap; }
+
+
+/* Caixa de 18px para ícone (traço 1.6 no Figma).
+   O <img> dentro mantém o tamanho original do SVG e fica centralizado. */
+.icone {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* ----------------------------------------------------------
+   2. Botões
+   Primário:   azul → hover escurece + sombra → pressionado afunda
+   Secundário: branco → hover fica --sunk
+   ---------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 11px var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn:focus-visible { box-shadow: var(--focus-ring); }
+
+.btn-primario {
+  background: var(--navy);
+  color: var(--surface);
+}
+.btn-primario:hover  { background: var(--navy-hover); box-shadow: var(--shadow-2); }
+.btn-primario:active { background: var(--navy-press); box-shadow: none; }
+
+.btn-secundario {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.btn-secundario:hover  { background: var(--sunk); }
+.btn-secundario:active { box-shadow: none; }
+
+/* Desativado (vale para os dois tipos) */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background: var(--sunk);
+  border-color: transparent;
+  color: var(--ink-3);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Botão só de texto, discreto (ex.: troca rápida de perfil no login) */
+.btn-texto {
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: 500 var(--text-sm) var(--font-ui);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.btn-texto:hover { background: var(--sunk); color: var(--ink-2); }
+.btn-texto:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+
+/* Botão fantasma: só texto, fica --sunk no hover (ex.: "Ver agenda da B-204") */
+.btn-fantasma {
+  background: transparent;
+  color: var(--ink-2);
+}
+.btn-fantasma:hover { background: var(--sunk); }
+
+/* Variações de tamanho */
+.btn-grande  { height: 48px; font-size: var(--text-md); }
+.btn-pequeno { padding: 9px var(--space-4); font-size: 13px; }
+.btn-bloco   { width: 100%; }
+
+/* ----------------------------------------------------------
+   3. Selos de status (tons suaves: texto + fundo)
+   <span class="selo selo--livre">Livre</span>
+   ---------------------------------------------------------- */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Bolinha antes do texto, na mesma cor do texto */
+.selo::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.selo--livre      { color: var(--ok);     background: var(--ok-bg); }
+.selo--em-breve   { color: var(--warn);   background: var(--warn-bg); }
+.selo--ocupada    { color: var(--err);    background: var(--err-bg); }
+.selo--manutencao { color: var(--neu);    background: var(--neu-bg); }
+.selo--info       { color: var(--info);   background: var(--info-bg); }
+.selo--alterada   { color: var(--accent); background: var(--accent-soft); }
+
+/* ----------------------------------------------------------
+   4. Losango = bloco (assinatura da marca)
+   <span class="losango losango--b">B</span>
+   O losango é um quadrado girado 45° atrás da letra.
+   ---------------------------------------------------------- */
+.losango {
+  --cor: var(--navy);
+  --tam: 44px;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tam);
+  height: var(--tam);
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: calc(var(--tam) / 2);
+  font-weight: 800;
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+  color: var(--surface);
+}
+
+.losango::before {
+  content: "";
+  position: absolute;
+  inset: 14.6%;              /* deixa a diagonal do quadrado = --tam */
+  background: var(--cor);
+  border-radius: 12%;
+  transform: rotate(45deg);
+  z-index: -1;               /* fica atrás da letra */
+}
+
+.losango--a { --cor: var(--bloco-a); }
+.losango--b { --cor: var(--bloco-b); }
+.losango--c { --cor: var(--bloco-c); }
+.losango--d { --cor: var(--bloco-d); }
+.losango--e { --cor: var(--bloco-e); }
+.losango--f { --cor: var(--bloco-f); }
+.losango--g { --cor: var(--bloco-g); }
+
+/* Losango pequeno ao lado do número da sala: ◆ G-108 */
+.sala {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.sala .losango { --tam: 11px; }
+
+/* ----------------------------------------------------------
+   5. Campos de formulário
+   <label class="campo-rotulo" for="x">Matrícula</label>
+   <input class="campo" id="x">
+   <p class="campo-msg-erro">Matrícula não encontrada</p>
+   ---------------------------------------------------------- */
+.campo-rotulo {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.campo {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+  color: var(--ink);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.campo::placeholder { color: var(--ink-3); }
+
+/* Foco: borda azul + anel de 3px */
+.campo:focus,
+.campo:focus-visible {
+  outline: none;
+  border: 1.5px solid var(--navy);
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-control);
+}
+
+/* Erro */
+.campo.tem-erro,
+.campo[aria-invalid="true"] { border: 1.5px solid var(--err); }
+
+.campo-msg-erro {
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--err);
+}
+
+/* Campo mais baixo (46px), usado nos formulários das telas internas */
+.campo-medio { height: 46px; font-size: var(--text-base); }
+
+/* <select> com a mesma cara de campo (sem a setinha do navegador, como no Figma) */
+select.campo { appearance: none; cursor: pointer; }
+
+/* Campo com ícone à esquerda (ex.: livro, calendário, relógio) */
+.campo-com-icone { position: relative; }
+.campo-com-icone .campo { padding-left: 42px; }
+.campo-com-icone > .icone {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Campo com botão/ícone dentro (ex.: senha) */
+.campo-com-acao { position: relative; }
+.campo-com-acao .campo { padding-right: 48px; }
+.campo-acao {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.campo-acao:hover { background: var(--sunk); }
+
+/* Caixa de seleção (checkbox) */
+.caixa {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.caixa input {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface) center / 12px auto no-repeat;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.caixa input:checked {
+  border-color: var(--navy);
+  background-color: var(--navy);
+  background-image: url("../assets/icones/check-branco.svg");
+}
+
+.caixa input:focus-visible { box-shadow: var(--focus-ring); border-radius: 5px; }
+
+/* Botão de opção (radio): anel azul com bolinha de 9px quando marcado */
+.radio {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+.radio:checked {
+  border-color: var(--navy);
+  background: var(--navy);
+  box-shadow: inset 0 0 0 3.5px var(--surface);
+}
+.radio:focus-visible { box-shadow: inset 0 0 0 3.5px var(--surface), var(--focus-ring); border-radius: 50%; }
+
+/* Link de texto (ex.: "Esqueci minha senha") */
+.link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  border-radius: 4px;
+}
+.link:hover { text-decoration: underline; }
+
+/* ----------------------------------------------------------
+   6. Cards
+   Hover: o card sobe levemente e ganha sombra elevada
+   ---------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  padding: 18px var(--space-5);
+}
+
+.card--clicavel {
+  cursor: pointer;
+  transition: box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.card--clicavel:hover { box-shadow: var(--shadow-3); transform: translateY(-2px); }
+
+.card-titulo {
+  margin: 0;
+  font-family: var(--font-ui);   /* mesmo quando for um <h2> */
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.card-meta   { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
+.card-extra  { margin: 6px 0 0; font-size: var(--text-sm); font-weight: 500; color: var(--ink-2); }
+
+.painel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-1);
+}
+
+/* ----------------------------------------------------------
+   7. Item do menu lateral
+   Padrão: texto cinza · Hover: fundo --sunk · Ativo: branco com sombra
+   ---------------------------------------------------------- */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.nav-item:hover { background: var(--sunk); }
+
+.nav-item.ativo,
+.nav-item[aria-current="page"] {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow-1);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ----------------------------------------------------------
+   8. Layout das telas internas: menu lateral + painel principal
+   (Figma 27:327 — mesmo menu em todas as telas da coordenação)
+   ≥1280px  menu completo (--sidebar-w)
+   768–1279 só ícones (--rail-w)
+   <768px   barra inferior com 5 abas (--tabbar-h) — telas do aluno
+   O HTML do menu e do cabeçalho é montado por js/ui.js.
+   ---------------------------------------------------------- */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  min-height: 100vh;
+}
+
+/* ---- Menu lateral ---- */
+.menu-lateral {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 21px var(--space-3) var(--space-4);
+  overflow-y: auto;
+}
+
+.menu-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 0 8px;
+}
+
+.menu-marca {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+}
+
+/* Busca do menu */
+.menu-busca {
+  position: relative;
+  margin: 18px 4px 0;
+}
+.menu-busca .icone { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); pointer-events: none; }
+.menu-busca input {
+  width: 100%;
+  height: 36px;
+  padding: 0 44px 0 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  font: 400 13px var(--font-ui);
+  color: var(--ink);
+}
+.menu-busca input::placeholder { color: var(--ink-3); }
+.menu-busca input:focus { outline: none; border-color: var(--navy); box-shadow: var(--focus-ring); }
+.menu-busca kbd {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--sunk);
+  font: 500 var(--text-xs) var(--font-ui);
+  color: var(--ink-3);
+  transform: translateY(-50%);
+}
+
+/* Título de seção do menu (PRINCIPAL, ESPAÇOS, GESTÃO) */
+.menu-secao { margin: 11px 10px 10px; }
+.menu-busca + .menu-secao { margin-top: 21px; }
+
+.menu-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Contador laranja (ex.: avisos não lidos) */
+.contador {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Cartão do usuário no pé do menu */
+.menu-usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.menu-usuario-texto { flex: 1; min-width: 0; line-height: 1.3; }
+.menu-usuario-nome,
+.menu-usuario-papel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-usuario-nome  { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.menu-usuario-papel { margin: 0; font-size: var(--text-sm); color: var(--ink-3); }
+
+/* Avatar redondo com as iniciais */
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--navy-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+/* Os avatares do menu e do cabeçalho são botões: abrem "Ajustes da demonstração" */
+button.avatar {
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+button.avatar:hover { background: var(--navy-line); }
+button.avatar:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Botão só com ícone (ex.: ajustes, fechar) */
+.btn-icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.btn-icone:hover { background: var(--sunk); }
+
+/* ---- Painel principal ---- */
+.principal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(100vh - 20px);
+  margin: 10px 10px 10px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-shell);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 56px;
+  padding: 0 68px 0 var(--space-10);
+  border-bottom: 1px solid var(--line-2);
+}
+
+/* Migalhas: Reservas / Nova reserva */
+.migalhas {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.migalhas li + li::before { content: "/"; margin-right: 7px; font-weight: 400; color: var(--line); }
+.migalhas [aria-current="page"] { font-weight: 600; color: var(--ink); }
+
+.cabecalho-acoes { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+
+/* Chip com a data de hoje */
+.chip-data {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--sunk);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.botao-avisos { display: block; border-radius: var(--radius-sm); margin-right: -4px; }
+
+.conteudo { flex: 1; min-width: 0; padding: var(--space-10); }
+
+.barra-inferior { display: none; }
+
+/* Marca e botões redondos do cabeçalho: só aparecem no celular */
+.cabecalho-marca,
+.botao-redondo { display: none; }
+
+/* ---- Notebook 1280: menu um pouco mais estreito ---- */
+@media (max-width: 1439px) {
+  .app { --sidebar-w: 232px; }
+}
+
+/* ---- Notebook pequeno / tablet: menu só com ícones ---- */
+@media (max-width: 1279px) {
+  .app { grid-template-columns: var(--rail-w) 1fr; }
+  .menu-lateral { padding-inline: var(--space-2); align-items: center; }
+  .menu-topo { padding: 0; }
+  .menu-marca span,
+  .menu-topo > .icone,
+  .menu-busca,
+  .menu-usuario-texto,
+  .menu-usuario .btn-icone,
+  .nav-texto { display: none; }
+  .menu-secao { width: 24px; height: 1px; margin: 12px auto; overflow: hidden; background: var(--line); color: transparent; }
+  .menu-busca + .menu-secao { margin-top: 21px; }
+  .menu-lateral .nav-item { position: relative; justify-content: center; width: 44px; padding: 0; }
+  /* O contador vira uma bolinha laranja no canto do ícone */
+  .menu-lateral .contador {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    min-width: 0;
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    background: var(--accent);
+    font-size: 0;
+  }
+  .menu-usuario { padding: 0; border: 0; background: none; box-shadow: none; }
+  .cabecalho { padding-right: var(--space-6); }
+  .conteudo { padding: var(--space-8) var(--space-6); }
+}
+
+/* ---- Celular: sem menu lateral, barra inferior com 5 abas ---- */
+@media (max-width: 767px) {
+  .app { display: block; padding-bottom: var(--tabbar-h); }
+  .menu-lateral { display: none; }
+  .principal { margin: 0; border: 0; border-radius: 0; min-height: 100vh; background: var(--bg); box-shadow: none; }
+  .cabecalho { height: 72px; padding: 0 var(--space-5); border: 0; }
+  .migalhas,
+  .chip-data,
+  .botao-avisos,
+  .cabecalho .avatar { display: none; }
+  .cabecalho-marca { display: block; }
+  .botao-redondo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .botao-redondo .aba-ponto { top: 6px; right: 7px; }
+  .conteudo { padding: var(--space-2) var(--space-4) var(--space-6); }
+
+  .barra-inferior {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: var(--tabbar-h);
+    padding-top: 10px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* Aba da barra inferior: ícone em cima, texto embaixo */
+.aba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.aba-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.aba[aria-current="page"] { font-weight: 600; color: var(--ink); }
+.aba[aria-current="page"] .aba-icone { background: var(--navy-soft); }
+
+/* Bolinha laranja de "tem aviso novo" */
+.aba-ponto {
+  position: absolute;
+  top: 2px;
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  box-sizing: content-box;
+}
+
+/* ----------------------------------------------------------
+   9. Estado vazio
+   ---------------------------------------------------------- */
+.estado-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-10) var(--space-6);
+  border: 1.2px dashed var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: center;
+}
+
+.estado-vazio-icone {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-3);
+  border-radius: 50%;
+  background: var(--sunk);
+}
+
+.estado-vazio-titulo { margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+.estado-vazio-texto  { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--ink-3); }
+
+/* ----------------------------------------------------------
+   10. Aviso (toast)
+   ---------------------------------------------------------- */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 320px;
+  padding: var(--space-3) var(--space-4) var(--space-3) 14px;
+  border-radius: 14px;
+  background: var(--ink);
+  box-shadow: var(--shadow-3);
+  color: var(--on-night);
+}
+
+.toast-icone {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex-shrink: 0;
+}
+
+.toast-texto  { flex: 1; min-width: 0; }
+.toast-titulo { margin: 0; font-size: 13px; font-weight: 600; }
+.toast-sub    { margin: 0; font-size: var(--text-sm); color: var(--on-night-2); }
+
+.toast-acao {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 var(--text-sm) var(--font-ui);
+  color: var(--on-night-link);
+  cursor: pointer;
+}
+.toast-acao:hover { text-decoration: underline; }
+
+/* Onde os toasts aparecem (canto inferior direito) */
+.toasts {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.toasts .toast { animation: toast-entra var(--dur) var(--ease); }
+.toast--erro .toast-icone { background: var(--err); }
+
+@keyframes toast-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ----------------------------------------------------------
+   11. Modal (Figma 27:606 — Aviso de conflito)
+   <div class="modal-fundo" hidden>
+     <div class="modal" role="dialog" aria-modal="true">…</div>
+   </div>
+   ---------------------------------------------------------- */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--overlay);
+  animation: aparece var(--dur) var(--ease);
+}
+.modal-fundo[hidden] { display: none; }
+
+.modal {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-modal);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  animation: modal-entra var(--dur) var(--ease);
+}
+
+.modal-corpo { padding: 28px 28px 48px; }
+
+.modal-fechar { position: absolute; top: 21px; right: 18px; }
+
+/* Quadrado com o ícone de alerta */
+.modal-icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--err-bg);
+}
+.modal-icone--neutro { background: var(--neu-bg); }   /* Ajustes da demonstração */
+
+.modal-titulo {
+  margin-top: 18px;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.modal-texto {
+  margin: 10px 0 0;
+  font-size: var(--text-base);
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.modal-rodape {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 28px 28px 32px;
+  border-top: 1px solid var(--line-2);
+}
+.modal-rodape .btn { height: 44px; padding: 0 26px; font-size: 13px; }
+.modal-rodape .btn-fantasma { padding: 0 16px; }
+.modal-rodape .btn-secundario { margin-left: auto; }
+
+@keyframes aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-entra {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ==========================================================
+   TELA: Login (index.html) — Figma frame 26:395
+   Esquerda: painel azul-noite com o mapa do campus.
+   Direita: formulário de entrada.
+   ========================================================== */
+.login {
+  display: grid;
+  grid-template-columns: 700px 1fr;
+  min-height: 100vh;
+  padding: 10px;
+}
+
+/* ---- Painel do mapa ---- */
+.login-painel {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 20px);
+  padding: 49px 50px 46px;
+  border-radius: var(--radius-panel);
+  background: var(--navy-night);
+  color: var(--on-night);
+}
+
+.login-marca {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: -15px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+}
+
+/* Área do mapa: ocupa o espaço livre e encosta o mapa embaixo */
+.login-mapa-area {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-6) 0 19px 41px;
+}
+
+/* O mapa diminui em telas mais baixas para caber sem rolagem */
+.login-mapa {
+  position: relative;
+  width: min(596px, calc((100vh - 360px) * 0.927));
+  aspect-ratio: 596 / 643;
+}
+.login-mapa > img { width: 100%; height: 100%; }
+
+/* Marcador do bloco: losango branco com a letra na cor do bloco */
+.login-marcador {
+  position: absolute;
+  --tam: 28px;
+  --cor: var(--surface);
+  transform: translate(-50%, -50%);
+}
+
+/* Bolinha de status no canto do marcador */
+.login-marcador .status {
+  position: absolute;
+  top: -5px;
+  left: 20px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+/* Posição de cada bloco (centro do losango, em % do mapa). Vale para o login, o mapa.html e o mural de eventos */
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--a { left: 58.62%; top: 7.39%;  color: var(--bloco-a); }
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--b { left: 59.77%; top: 17.03%; color: var(--bloco-b); }
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--c { left: 60.29%; top: 26.83%; color: var(--bloco-c); }
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--d { left: 57.77%; top: 36%;    color: var(--bloco-d); }
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--e { left: 67%;    top: 45.33%; color: var(--bloco-e); }
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--f { left: 38.46%; top: 59.8%;  color: var(--bloco-f); }
+:is(.login-marcador, .mapa-marcador, .evento-marcador, .calouro-marcador).losango--g { left: 70.02%; top: 69.91%; color: var(--bloco-g); }
+
+/* Cores de status (bolinhas do mapa e da legenda) */
+.status--livre      { background: var(--ok); }
+.status--em-breve   { background: var(--warn); }
+.status--ocupada    { background: var(--err); }
+.status--manutencao { background: var(--neu); }
+
+.login-legenda {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--on-night-2);
+}
+
+.login-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 110px;
+}
+
+.login-legenda .status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.login-rodape {
+  margin: 13px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--on-night-3);
+}
+
+/* ---- Formulário ---- */
+.login-form-area {
+  display: grid;
+  place-items: center;
+  padding: 40px var(--space-6) 0;
+}
+
+.login-form { width: 100%; max-width: 440px; }
+
+.login-form .label { margin: 0 0 4px; color: var(--accent); }
+
+.login-titulo {
+  font-size: 44px;
+  line-height: 52px;
+  color: var(--ink);
+}
+.login-titulo span { display: block; color: var(--navy); }
+
+.login-sub {
+  margin: 13px 0 0;
+  font-size: var(--text-md);
+  color: var(--ink-2);
+}
+
+.login-form .campo-rotulo { line-height: 16px; }
+
+.login-campo { margin-top: 24px; }
+.login-campo:first-of-type { margin-top: 42px; }
+
+.login-opcoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.login-form .btn-primario { margin-top: 26px; }
+
+/* Divisória "ou" */
+.login-ou {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 26px 0 21px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.login-ou::before,
+.login-ou::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Troca rápida de perfil (apresentação) */
+.login-demo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+/* Telas menores: some o painel do mapa e fica só o formulário */
+@media (max-width: 1100px) {
+  .login { grid-template-columns: 1fr; }
+  .login-painel { display: none; }
+  .login-form-area { padding: var(--space-10) var(--space-5); }
+}
+
+@media (max-width: 480px) {
+  .login-titulo { font-size: var(--text-xl); line-height: 1.2; }
+}
+
+/* ==========================================================
+   TELA: Nova reserva (reserva.html) — Figma frames 27:327 e 27:606
+   Esquerda: formulário "Dados da aula".
+   Direita: salas sugeridas, ordenadas por compatibilidade.
+   ========================================================== */
+.pagina-titulo { font-size: var(--text-2xl); color: var(--ink); }
+
+.pagina-sub {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-base);
+  color: var(--ink-2);
+}
+
+.reserva-layout {
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  gap: 28px;
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+/* ---- Formulário ---- */
+.reserva-form { padding: var(--space-6) 28px; }
+
+.reserva-form .card-meta { margin-top: 4px; font-size: var(--text-sm); }
+
+.form-campo { margin-top: 17px; }
+.reserva-form .card-meta + .form-campo { margin-top: var(--space-4); }
+.form-campo .campo-rotulo { margin-bottom: 7px; line-height: 16px; }
+
+/* Recursos necessários: 4 opções em grade 2 × 2 */
+.recursos {
+  margin: 31px 0 0;
+  padding: 0;
+  border: 0;
+}
+.recursos legend { margin-bottom: 11px; padding: 0; }
+
+.recursos-grade {
+  display: grid;
+  grid-template-columns: repeat(2, 184px);
+  gap: 10px var(--space-2);
+}
+
+.recurso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.recurso:hover { background: var(--sunk); }
+
+/* Marcado: fundo azul-claro, borda azul e texto azul */
+.recurso:has(input:checked) {
+  border-color: var(--navy-line);
+  background: var(--navy-soft);
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.reserva-form .btn-primario { height: 46px; margin-top: 42px; }
+
+.reserva-nota {
+  margin: 14px 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  text-align: center;
+}
+
+/* ---- Salas sugeridas ---- */
+.sugestoes-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 11px;
+}
+.sugestoes-cabecalho h2 { font-family: var(--font-ui); font-size: var(--text-md); font-weight: 600; letter-spacing: 0; }
+.sugestoes-total { font-size: var(--text-sm); font-weight: 500; color: var(--ink-3); }
+
+.sugestoes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin: 17px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sugestao { padding: 28px; }
+
+/* A melhor opção ganha borda azul e anel */
+.sugestao--melhor {
+  border: 1.5px solid var(--navy);
+  box-shadow: var(--focus-ring), var(--shadow-2);
+}
+
+.sugestao-topo { display: flex; align-items: flex-start; gap: 14px; }
+.sugestao-topo .losango { margin: 0 0 0 -6px; }
+
+.sugestao-info { flex: 1; min-width: 0; }
+
+.sugestao-nome { display: flex; align-items: center; gap: var(--space-3); }
+.sugestao-nome h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+}
+
+.sugestao-local { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* Selo "Melhor opção" */
+.selo-melhor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px 0 9px;
+  border-radius: var(--radius-pill);
+  background: var(--navy-soft);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* % de compatibilidade */
+.sugestao-pct { margin: 0; text-align: right; line-height: 1.2; }
+.sugestao-pct strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+}
+.sugestao--melhor .sugestao-pct strong { color: var(--ok); }
+.sugestao-pct span { font-size: var(--text-sm); color: var(--ink-3); }
+
+/* Barra de compatibilidade */
+.barra {
+  height: 6px;
+  margin-top: var(--space-6);
+  border-radius: 3px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.barra span { display: block; height: 100%; border-radius: 3px; background: var(--navy-muted); }
+.sugestao--melhor .barra span { background: var(--ok); }
+
+.sugestao-rodape {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 22px;
+}
+
+/* Chip cinza com recurso ou "Sobram X lugares" */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.sugestao-rodape .btn { width: 120px; height: 40px; margin-left: auto; padding: 0; font-size: 13px; }
+
+/* ---- Modal de conflito: alternativas ---- */
+.alternativas-titulo { margin: 28px 0 0; }
+
+.alternativas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.alternativa {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 58px;
+  padding: 0 20px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.alternativa:hover { background: var(--sunk); }
+.alternativa:has(input:checked) { border-color: var(--navy-line); background: var(--navy-soft); }
+.alternativa .sala { font-size: var(--text-md); }
+.alternativa-meta { margin-left: auto; font-size: var(--text-sm); font-weight: 500; color: var(--ink-3); }
+
+/* ---- Telas menores: as sugestões vão para baixo do formulário ---- */
+@media (max-width: 1100px) {
+  .reserva-layout { grid-template-columns: 1fr; }
+  .reserva-form { max-width: 520px; }
+}
+
+@media (max-width: 600px) {
+  .recursos-grade { grid-template-columns: 1fr 1fr; }
+  .sugestao-rodape { flex-wrap: wrap; }
+  .sugestao-rodape .btn { width: 100%; }
+  .modal-rodape { flex-wrap: wrap; }
+}
+
+/* ==========================================================
+   TELA Início do aluno (aluno.html)
+   Figma 26:505 (desktop 1440) · 26:901 (notebook 1280)
+         26:1297 (tablet 834) · 26:1604 (celular 390)
+   ========================================================== */
+
+/* ---- Saudação ---- */
+.saudacao-data { margin: 0 0 4px; }
+.saudacao-titulo { font-size: var(--text-3xl); color: var(--ink); }
+.saudacao-sub { margin: 10px 0 0; font-size: var(--text-base); color: var(--ink-2); }
+
+/* Textos que mudam conforme a largura (Figma tem uma versão curta no tablet/celular) */
+.texto-curto { display: none; }
+
+/* ---- Grade ---- */
+.inicio { display: flex; flex-direction: column; gap: var(--space-6); margin-top: 28px; }
+
+.inicio-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 681fr) minmax(0, 393fr);
+  grid-template-areas:
+    "proxima semestre"
+    "hoje    avisos";
+  gap: var(--space-6);
+}
+.inicio-base { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+
+.proxima    { grid-area: proxima; }
+.semestre   { grid-area: semestre; }
+.hoje       { grid-area: hoje; }
+.avisos     { grid-area: avisos; }
+/* calendario, evento e vazio só ganham área no tablet/celular (veja abaixo) */
+
+/* Cards da tela: mesmo .card, com mais respiro */
+.inicio .card { padding: 20px var(--space-6) var(--space-6); }
+
+.card-topo { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+.card-topo .card-titulo { margin-right: 4px; }
+.card-topo-direita { margin-left: auto; font-size: var(--text-sm); font-weight: 500; color: var(--ink-3); }
+
+/* Selo menor usado nos cards (24px) */
+.selo--pequeno { height: 24px; padding: 0 10px 0 8px; font-size: var(--text-sm); }
+.selo--mini { height: 22px; padding: 0 8px; font-size: var(--text-xs); }
+.selo--sem-ponto::before { display: none; }
+
+/* Link pequeno com seta: "Ver semana ›" */
+.link-seta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.link-seta:hover { background: var(--sunk); }
+button.link-seta { border: 0; background: none; font-family: inherit; cursor: pointer; }
+button.link-seta:hover { background: var(--sunk); }
+.link-seta:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ---- Próxima aula (card azul-noite) ---- */
+.proxima {
+  position: relative;
+  min-height: 300px;
+  padding: 28px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--navy-night);
+  box-shadow: var(--shadow-2);
+  color: var(--on-night);
+}
+
+.proxima-conteudo { position: relative; z-index: 1; }
+
+.proxima-rotulo { display: flex; align-items: center; gap: 10px; }
+.proxima-rotulo .label { color: var(--on-night-label); }
+
+.selo-tempo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-night-bg);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--accent-night);
+}
+.selo-tempo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+.proxima-disciplina { margin-top: 6px; font-size: 30px; color: var(--on-night); }
+.proxima-horario { margin: 4px 0 0; font-size: 13px; color: var(--on-night-2); }
+
+.proxima-sala { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.proxima-sala .losango { --tam: 40px; font-size: 20px; }
+.proxima-sala-numero { margin: 0; font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1; }
+.proxima-sala-local { margin: 4px 0 0; font-size: var(--text-sm); color: var(--on-night-2); }
+
+.proxima-alerta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--accent-night);
+}
+
+.proxima-botoes { display: flex; gap: 10px; margin-top: 22px; }
+.proxima-botoes .btn { height: 40px; padding: 0 var(--space-6); font-size: 13px; }
+.btn-claro { background: var(--surface); color: var(--navy); min-width: 138px; }
+.btn-claro:hover { background: var(--navy-soft); box-shadow: var(--shadow-2); }
+.btn-contorno-noite { border: 1px solid var(--on-night-line); background: transparent; color: var(--on-night); min-width: 109px; }
+.btn-contorno-noite:hover { background: var(--on-night-line); }
+
+/* Mini mapa à direita, com o losango do bloco */
+.mini-mapa {
+  position: absolute;
+  top: 18px;
+  right: 29px;
+  width: 245px;
+  height: 264px;
+}
+.mini-mapa img { width: 100%; height: 100%; }
+.mini-mapa .losango {
+  --tam: 20px;
+  --cor: var(--surface);
+  position: absolute;
+  font-size: 10px;
+  color: var(--bloco-g);
+}
+
+/* ---- Seu semestre ---- */
+.semestre-horas-rotulo { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.semestre-horas-valor { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 0; }
+.semestre-horas-valor strong { font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1.2; color: var(--ink); }
+.semestre-horas-valor span { font-size: var(--text-base); color: var(--ink-3); }
+
+.progresso { height: 8px; margin-top: 10px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.progresso span { display: block; height: 100%; border-radius: 4px; background: var(--navy); }
+.progresso--fino { height: 6px; border-radius: 3px; }
+
+.semestre-dica { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: var(--text-sm); font-weight: 500; color: var(--ink-2); }
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+}
+.numeros dd { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1.25; color: var(--ink); }
+.numeros dt { font-size: var(--text-sm); color: var(--ink-3); }
+.numeros div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+
+/* ---- Hoje (linha do tempo das aulas) ---- */
+.aulas { margin: 14px -16px 0; padding: 0; list-style: none; }
+
+.aula {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 22px minmax(0, 1fr) 117px 150px;
+  column-gap: 8px;
+  align-items: center;
+  min-height: 64px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border-radius: 12px;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.aula:hover { background: var(--bg); }
+
+/* Divisória entre as aulas (começa na coluna da disciplina) */
+.aula + .aula::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 102px;
+  right: 16px;
+  height: 1px;
+  background: var(--line-2);
+}
+.aula:hover::before,
+.aula:hover + .aula::before { opacity: 0; }
+
+.aula-hora { line-height: 1.3; }
+.aula-hora strong { display: block; font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; letter-spacing: var(--tracking-display); color: var(--ink); }
+.aula-hora span { font-size: var(--text-sm); color: var(--ink-3); }
+
+/* Linha vertical com a bolinha */
+.aula-linha { position: relative; align-self: stretch; margin: 8px 0; }
+.aula-linha::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  background: var(--line);
+  transform: translateX(-50%);
+}
+.aula-linha::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border: 1.2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  transform: translateX(-50%);
+}
+/* Próxima aula: bolinha laranja com anel */
+.aula--proxima .aula-linha::after {
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--accent-ring);
+  background: var(--accent);
+}
+
+.aula-nome { min-width: 0; line-height: 1.35; }
+.aula-nome strong { display: block; overflow: hidden; font-size: var(--text-base); font-weight: 600; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.aula-nome span { font-size: var(--text-sm); color: var(--ink-3); }
+
+.aula .sala { font-size: 13px; }
+.aula-direita { display: contents; }
+.aula .selo { justify-self: end; }
+
+/* ---- Avisos ---- */
+.lista-avisos { margin: 16px 0 0; padding: 0; list-style: none; }
+.lista-avisos li + li { margin-top: 44px; }
+
+.aviso { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 14px; align-items: start; }
+.aviso-icone { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); }
+.aviso-icone--alerta-geral  { background: var(--err-bg); }
+.aviso-icone--cancelada     { background: var(--warn-bg); }
+.aviso-icone--atraso        { background: var(--info-bg); }
+.aviso-icone--sala-alterada { background: var(--accent-soft); }
+.aviso-titulo { margin: 0; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.aviso-texto { margin: 3px 0 0; overflow: hidden; font-size: var(--text-sm); color: var(--ink-3); text-overflow: ellipsis; white-space: nowrap; }
+.aviso-hora { font-size: var(--text-xs); font-weight: 500; color: var(--ink-3); }
+
+.link-avisos {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--navy);
+}
+.link-avisos:hover { text-decoration: underline; }
+
+.avisos { display: flex; flex-direction: column; }
+.avisos .link-avisos { margin-top: auto; padding-top: 28px; }
+
+/* ---- Calendário da semana ---- */
+.semana-navegar { display: flex; gap: 3px; margin-left: auto; }
+.semana-navegar button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.semana-navegar button:hover { background: var(--sunk); }
+.semana-navegar button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.semana-navegar .anterior img { transform: scaleX(-1); }
+
+.semana { display: grid; grid-template-columns: repeat(5, 44px); justify-content: space-between; margin: 18px 4px 0; padding: 0; list-style: none; }
+.dia { display: flex; flex-direction: column; align-items: center; }
+.dia-caixa { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; height: 62px; border-radius: 12px; }
+.dia-caixa span { font-size: 10px; font-weight: 600; letter-spacing: var(--tracking-label); color: var(--ink-3); }
+.dia-caixa strong { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1.3; color: var(--ink); }
+.dia--hoje .dia-caixa { background: var(--navy); }
+.dia--hoje .dia-caixa span { color: var(--on-night-2); }
+.dia--hoje .dia-caixa strong { color: var(--on-night); }
+.dia-ponto { width: 5px; height: 5px; margin-top: 3px; border-radius: 50%; }
+.dia-ponto--aula   { background: var(--navy); }
+.dia-ponto--evento { background: var(--accent); }
+
+.compromissos { margin: 18px 0 0; padding: 0; list-style: none; }
+.compromisso { position: relative; padding-left: 12px; line-height: 1.35; }
+.compromisso + .compromisso { margin-top: 6px; }
+.compromisso::before { content: ""; position: absolute; top: 2px; left: 0; width: 3px; height: 26px; border-radius: 2px; background: var(--neu); }
+.compromisso--provas::before    { background: var(--warn); }
+.compromisso--evento::before    { background: var(--info); }
+.compromisso--matricula::before { background: var(--info); }
+.compromisso strong { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+.compromisso span { font-size: var(--text-sm); color: var(--ink-3); }
+
+/* ---- Próximo evento ---- */
+.evento-caixa { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--navy-soft); }
+.evento-titulo { font-size: 17px; color: var(--navy); }
+.evento-meta { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; margin: 6px 0 0; font-size: var(--text-sm); font-weight: 500; color: var(--ink-2); }
+.evento-meta .sala { font-size: var(--text-sm); color: var(--ink-2); }
+.evento-resumo { margin: 4px 0 0; font-size: var(--text-sm); color: var(--ink-3); }
+.evento-vagas { display: flex; justify-content: space-between; margin: 16px 0 0; font-size: var(--text-sm); font-weight: 500; color: var(--ink-3); }
+.evento-vagas strong { font-weight: 600; color: var(--ink-2); }
+.evento .progresso { margin-top: 6px; }
+.evento-horas { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: var(--text-sm); font-weight: 500; color: var(--ink-2); }
+
+/* ---- Estado vazio (sala de estudo) ---- */
+.vazio { justify-content: center; }
+.vazio .estado-vazio-icone { margin-bottom: 20px; }
+.vazio .estado-vazio-texto { margin-bottom: 18px; }
+.vazio .btn { height: 40px; padding: 0 var(--space-5); font-size: 13px; }
+
+/* ---- Notebook 1280 ---- */
+@media (max-width: 1439px) {
+  .proxima-sala-numero { font-size: 32px; }
+}
+
+/* ---- Tablet (768–1279): uma coluna, avisos ao lado do calendário ---- */
+@media (max-width: 1279px) {
+  .texto-longo { display: none; }
+  .texto-curto { display: inline; }
+
+  .inicio {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "proxima    proxima"
+      "semestre   semestre"
+      "hoje       hoje"
+      "avisos     calendario"
+      "evento     vazio";
+    gap: 20px;
+  }
+  .inicio-topo,
+  .inicio-base { display: contents; }
+  .calendario { grid-area: calendario; }
+  .evento     { grid-area: evento; }
+  .vazio      { grid-area: vazio; }
+
+  /* Seu semestre deitado: horas à esquerda, números à direita */
+  .semestre { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 60px; }
+  .semestre .card-topo { grid-column: 1 / -1; }
+  .semestre-dica { display: none; }
+  .numeros { align-self: end; margin: 0; padding: 0; border: 0; }
+  .semestre-horas-rotulo { margin-top: 14px; }
+}
+
+/* ---- Celular (< 768): tudo empilhado ---- */
+@media (max-width: 767px) {
+  .saudacao-sub { display: none; }
+  .saudacao-titulo { font-size: var(--text-xl); }
+
+  .inicio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "proxima" "hoje" "avisos" "semestre" "calendario" "evento" "vazio";
+    gap: var(--space-4);
+    margin-top: 20px;
+  }
+
+  .proxima { min-height: 261px; padding: 28px 20px 20px; }
+  .proxima-disciplina { margin-top: 10px; font-size: 22px; }
+  .proxima-sala { margin-top: 22px; }
+  .proxima-sala .losango { --tam: 44px; }
+  .proxima-sala-numero { font-size: 26px; }
+  .proxima-alerta { margin-top: 14px; }
+  .proxima-botoes { display: none; }
+  .mini-mapa { top: 30px; right: -14px; width: 190px; height: 205px; }
+  .mini-mapa .losango { --tam: 16px; font-size: 8px; }
+
+  .inicio .card { padding: 20px; border-radius: var(--radius-panel); }
+
+  /* Hoje: sala e status empilhados à direita, status só em texto */
+  .aulas { margin-inline: -8px; }
+  .aula { grid-template-columns: 44px 18px minmax(0, 1fr) auto; padding: 0 8px; }
+  .aula + .aula::before { left: 78px; right: 8px; }
+  .aula-direita { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .aula .sala { font-size: var(--text-base); }
+  .aula-nome strong { font-size: 13px; }
+  .aula .selo { height: auto; padding: 0; background: none; font-size: var(--text-sm); }
+  .aula .selo::before { display: none; }
+
+  .semestre { display: block; }
+  .numeros { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+}
+
+/* ==========================================================
+   TELA Início da coordenação (coordenador.html) — Figma 27:2
+   ========================================================== */
+
+/* Saudação com o botão "Nova reserva" à direita */
+.coord-topo { display: flex; align-items: center; gap: var(--space-6); }
+.coord-topo > div { flex: 1; min-width: 0; }
+.coord-topo .btn { height: 42px; padding: 0 22px; }
+
+/* ---- Indicadores (4 números) ---- */
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: var(--space-6) 0 0;
+  padding: 20px 0;
+}
+.indicador { padding: 0 var(--space-6); }
+.indicador + .indicador { border-left: 1px solid var(--line-2); }
+.indicador dt { font-size: var(--text-sm); font-weight: 500; color: var(--ink-3); }
+.indicador dd { display: flex; align-items: center; gap: 14px; margin: 6px 0 0; }
+.indicador-numero {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+/* ---- Agenda + alertas ---- */
+.coord-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 725fr) minmax(0, 349fr);
+  gap: var(--space-6);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+.coord-grade .card { padding: 20px 0 var(--space-3); }
+.coord-grade .card-topo { padding: 0 var(--space-6); }
+
+/* Filtro "Todos os blocos" */
+.filtro-bloco {
+  height: 30px;
+  margin-left: auto;
+  padding: 0 28px 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--sunk) url("../assets/icones/chevron-baixo.svg") no-repeat right 10px center;
+  font: 500 var(--text-sm) var(--font-ui);
+  color: var(--ink-2);
+  appearance: none;
+  cursor: pointer;
+}
+.filtro-bloco:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.coord-grade .filtro-bloco + .link-seta { margin-left: 8px; }
+
+/* Tabela da agenda */
+.agenda-rolagem { overflow-x: auto; }
+.agenda {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.agenda th {
+  height: 30px;
+  padding: 0 var(--space-2);
+  background: var(--bg);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.agenda th:first-child,
+.agenda td:first-child { padding-left: var(--space-6); }
+.agenda th:last-child,
+.agenda td:last-child { padding-right: var(--space-6); }
+.agenda td {
+  height: 58px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line-2);
+  vertical-align: middle;
+}
+.agenda tr:last-child td { border-bottom: 0; }
+.agenda tbody tr { transition: background-color var(--dur-fast) var(--ease); }
+.agenda tbody tr:hover { background: var(--bg); }
+
+.agenda-hora,
+.agenda .sala { white-space: nowrap; }
+.agenda-hora { width: 80px; font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; letter-spacing: var(--tracking-display); color: var(--ink); }
+.agenda-disciplina strong { display: block; font-size: var(--text-base); font-weight: 600; line-height: 1.3; color: var(--ink); }
+.agenda-disciplina span { font-size: var(--text-sm); color: var(--ink-3); }
+.agenda .sala { font-size: 13px; }
+.agenda-professor { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-2); }
+.avatar--pequeno { width: 26px; height: 26px; font-size: 10.4px; }
+.agenda .selo { height: 24px; padding: 0 10px 0 8px; font-size: var(--text-sm); }
+
+.agenda-vazia { padding: var(--space-6); font-size: 13px; color: var(--ink-3); }
+
+/* Lista de alertas ("Precisa de atenção") */
+.alertas { display: flex; flex-direction: column; gap: var(--space-3); margin: 16px 0 0; padding: 0 var(--space-4) var(--space-1); list-style: none; }
+.alerta {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 16px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.alerta--urgente { border-color: var(--err-line); background: var(--err-bg); }
+.alerta-icone { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--neu-bg); }
+.alerta--urgente .alerta-icone { background: var(--surface); }
+.alerta--fantasma .alerta-icone { background: var(--warn-bg); }
+.alerta--alterada .alerta-icone { background: var(--accent-soft); }
+.alerta-titulo { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.35; color: var(--ink); }
+.alerta-texto { margin: 2px 0 0; font-size: var(--text-sm); color: var(--ink-3); }
+.alerta .btn { height: 34px; margin-top: 12px; padding: 0 var(--space-4); font-size: var(--text-sm); }
+.alerta .btn-primario { min-width: 140px; }
+
+/* ---- Telas menores ---- */
+@media (max-width: 1100px) {
+  .coord-grade { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .indicador:nth-child(3) { border-left: 0; }
+}
+@media (max-width: 767px) {
+  .coord-topo { flex-direction: column; align-items: stretch; }
+  .indicadores { grid-template-columns: minmax(0, 1fr); }
+  .indicador + .indicador { border-left: 0; border-top: 1px solid var(--line-2); padding-top: 16px; }
+  .coord-grade .card-topo { flex-wrap: wrap; row-gap: 10px; }
+  .coord-grade .card-titulo { flex: 1 0 100%; }
+  .coord-grade .filtro-bloco { margin-left: 0; }
+  .coord-grade .link-seta { margin-left: auto; }
+  /* Celular: a coluna Professor sai para a tabela caber */
+  .agenda th:nth-child(4),
+  .agenda td:nth-child(4) { display: none; }
+  .agenda th, .agenda td { padding: 0 6px; }
+  .agenda th:first-child, .agenda td:first-child { padding-left: var(--space-5); }
+  .agenda th:last-child, .agenda td:last-child { padding-right: var(--space-5); }
+  .agenda-hora { width: 52px; font-size: var(--text-base); }
+  .agenda-disciplina strong { font-size: 13px; }
+}
+
+/* ==========================================================
+   TELA Página da sala pelo QR (sala.html) — Figma 27:1650
+   Tela de celular. No computador fica numa coluna centralizada.
+   ========================================================== */
+.qr { min-height: 100vh; background: var(--bg); }
+
+/* Faixa do topo com um tom bem claro da cor do bloco */
+.qr-topo { background: color-mix(in srgb, var(--cor-bloco, var(--navy)) 8%, var(--bg)); }
+.qr-coluna { max-width: 430px; margin: 0 auto; padding: 0 var(--space-4); }
+.qr-topo .qr-coluna { padding-top: 52px; padding-bottom: 14px; }
+
+.qr-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qr-voltar {
+  display: inline-flex; align-items: center; gap: 8px; height: 37px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none;
+  transition: background .15s, border-color .15s;
+}
+.qr-voltar:hover { background: var(--sunk); border-color: var(--ink-3); }
+.qr-voltar[hidden] { display: none; }
+.qr-origem { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+
+.qr-sala { display: flex; align-items: center; gap: 14px; margin-top: 26px; padding-left: 4px; }
+.qr-sala .losango { --tam: 70px; font-size: 32px; }
+.qr-sala h1 { font-size: 34px; color: var(--ink); }
+.qr-sala p { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+
+.qr-topo .selo { height: 26px; margin-top: 18px; padding: 0 10px 0 8px; font-size: var(--text-sm); }
+.qr-topo .label { margin: 14px 0 0; }
+
+.recursos-sala { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.recurso-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.recurso-chip--fora { border-color: var(--err-line); background: var(--err-bg); color: var(--err); }
+
+.qr-agenda-titulo { margin: 18px 0 0; }
+.qr-agenda { margin: 14px 0 0; padding: 4px 20px; list-style: none; }
+.qr-aula { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; min-height: 70px; padding: 12px 0; line-height: 1.35; }
+.qr-aula + .qr-aula { border-top: 1px solid var(--line-2); }
+.qr-aula-hora { font-family: var(--font-display); font-size: var(--text-md); font-weight: 700; letter-spacing: var(--tracking-display); color: var(--ink); }
+.qr-aula strong { display: block; font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+.qr-aula div span { font-size: var(--text-sm); color: var(--ink-3); }
+.qr-aula--saiu .qr-aula-hora,
+.qr-aula--saiu strong { color: var(--ink-3); }
+.qr-aula--saiu div span { font-weight: 600; color: var(--accent); }
+
+.qr-acoes { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+.qr-acoes .btn { height: 50px; border-radius: 12px; font-size: var(--text-md); }
+.qr-acoes .btn-primario:disabled { background: var(--ok-bg); color: var(--ok); box-shadow: none; cursor: default; }
+.qr-acoes .btn-primario:disabled .icone { display: none; }
+
+.qr-nota { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; padding-bottom: var(--space-8); font-size: var(--text-xs); font-weight: 500; color: var(--ink-3); }
+
+/* Campo de texto do modal "Reportar problema" */
+.campo-texto { height: auto; min-height: 84px; padding-top: 10px; resize: vertical; font: inherit; }
+.modal .form-campo { margin-top: 20px; }
+
+/* Modal no celular: menos respiro para caber na tela */
+@media (max-width: 767px) {
+  .modal-corpo { padding: 22px 20px 28px; }
+  .modal-rodape { padding: 18px 20px 20px; }
+}
+
+/* ==========================================================
+   TELA Painel do corredor · TV (corredor.html) — Figma 27:1470
+   A tela é desenhada em 1920×1080 (TV Full HD) e o JS só muda a
+   escala para caber em qualquer tela, sem mudar o layout.
+   ========================================================== */
+.tv-corpo {
+  margin: 0;
+  overflow: hidden;
+  background: var(--navy-night);
+}
+
+.tv {
+  position: relative;
+  display: grid;
+  grid-template-columns: 640px 1fr;
+  width: 1920px;
+  height: 1080px;
+  color: var(--on-night);
+  background: var(--navy-night);
+  transform-origin: top left;
+}
+
+/* ---------- Coluna esquerda: bloco + mapa ---------- */
+.tv-lado {
+  position: relative;
+  background: var(--night-panel);
+}
+
+.tv-bloco {
+  position: absolute;
+  top: 80px;
+  left: 60px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.tv-bloco .losango { --tam: 124px; font-size: 60px; }
+.tv-bloco h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 54px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+}
+.tv-bloco p {
+  margin: 4px 0 0;
+  font-size: var(--text-lg);
+  color: var(--on-night-label);
+}
+
+/* Mapa do campus com o bloco destacado */
+.tv-mapa {
+  position: absolute;
+  top: 300px;
+  left: 60px;
+  width: 524px;
+  aspect-ratio: 524.937 / 565.864;
+}
+:is(.tv-mapa, .evento-mapa) svg { display: block; width: 100%; height: 100%; }
+:is(.tv-mapa, .evento-mapa) path {
+  fill: var(--night-map);
+  stroke: var(--navy-night);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+:is(.tv-mapa, .evento-mapa) path[data-area="corredor"] { fill: var(--night-map-path); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="a"] path[data-area="bloco-a"] { fill: var(--bloco-a); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="b"] path[data-area="bloco-b"] { fill: var(--bloco-b); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="c"] path[data-area="bloco-c"] { fill: var(--bloco-c); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="d"] path[data-area="bloco-d"] { fill: var(--bloco-d); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="e"] path[data-area="bloco-e"] { fill: var(--bloco-e); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="f"] path[data-area="bloco-f"] { fill: var(--bloco-f); }
+:is(.tv-mapa, .evento-mapa)[data-bloco="g"] path[data-area="bloco-g"] { fill: var(--bloco-g); }
+
+/* "Você está aqui": losango branco do bloco + bolinha laranja.
+   Mesmas posições (em % do mapa) do mapa do login. */
+.tv-aqui {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.tv-aqui[data-bloco="a"] { left: 58.62%; top: 7.39%; }
+.tv-aqui[data-bloco="b"] { left: 59.77%; top: 17.03%; }
+.tv-aqui[data-bloco="c"] { left: 60.29%; top: 26.83%; }
+.tv-aqui[data-bloco="d"] { left: 57.77%; top: 36%; }
+.tv-aqui[data-bloco="e"] { left: 67%;    top: 45.33%; }
+.tv-aqui[data-bloco="f"] { left: 38.46%; top: 59.8%; }
+.tv-aqui[data-bloco="g"] { left: 70.02%; top: 69.91%; }
+
+.tv-aqui .losango {
+  --tam: 27px;
+  --cor: var(--on-night);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  color: var(--cor-bloco);
+}
+.tv-aqui-ponto {
+  position: absolute;
+  top: 2px;
+  left: -15px;
+  width: 30px;
+  height: 30px;
+  border: 4px solid var(--on-night);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tv-aqui-texto {
+  position: absolute;
+  top: 6px;
+  left: 22px;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Rodapé: marca + instrução do QR */
+.tv-rodape {
+  position: absolute;
+  left: 63px;
+  bottom: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tv-rodape strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+}
+.tv-rodape span {
+  margin-left: 40px;
+  font-size: var(--text-md);
+  color: var(--on-night-label);
+}
+
+/* ---------- Coluna direita: agenda ---------- */
+.tv-agenda {
+  padding: 82px 60px 0 64px;
+}
+
+.tv-agenda-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 40px;
+}
+.tv-rotulo {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--on-night-label);
+}
+.tv-agenda-topo h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+}
+
+.tv-relogio {
+  margin-top: -34px;
+  text-align: right;
+}
+.tv-relogio strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 76px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+}
+.tv-relogio span {
+  font-size: var(--text-lg);
+  color: var(--on-night-label);
+}
+
+/* Linhas: sala · disciplina · horário · status */
+.tv-linhas {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tv-linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: 220px 536px 152px 176px;
+  align-items: center;
+  height: 112px;
+  padding: 0 32px 0 40px;
+  border-radius: 20px;
+  background: var(--night-card);
+}
+.tv-sala,
+.tv-hora,
+.tv-linha h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+}
+.tv-sala { font-size: 40px; }
+.tv-hora { font-size: 36px; }
+.tv-linha h3 {
+  overflow: hidden;
+  font-size: 30px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-linha p {
+  overflow: hidden;
+  margin: 4px 0 0;
+  font-size: 19px;
+  color: var(--on-night-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Turma realocada: fundo mais claro, barra laranja à esquerda */
+.tv-linha--realocada { background: var(--night-card-alt); }
+.tv-linha--realocada::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 0;
+  width: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+.tv-linha--realocada p {
+  font-weight: 600;
+  color: var(--accent-night);
+}
+
+/* Selo de status com bolinha */
+.tv-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 18px;
+  font-weight: 600;
+  background: var(--night-pill);
+}
+.tv-status::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cor-status);
+}
+.tv-status--livre     { --cor-status: var(--ok-night); }
+.tv-status--em-breve  { --cor-status: var(--warn-night); }
+.tv-status--ocupada   { --cor-status: var(--err-night); }
+.tv-status--realocada { --cor-status: var(--accent); background: var(--night-pill-accent); }
+
+.tv-vazio {
+  padding: 40px;
+  border-radius: 20px;
+  font-size: 24px;
+  color: var(--on-night-label);
+  background: var(--night-card);
+}
+
+/* ==========================================================
+   TELA Mapa do campus (mapa.html) — Figma 27:848
+   Esquerda: mapa com o status de cada bloco.
+   Direita: salas do bloco selecionado.
+   ========================================================== */
+
+/* Filtros em segmentos: "Todas · Livres agora · ..." */
+.segmentos {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 19px;
+  padding: 4px;
+  border-radius: var(--radius-control);
+  background: var(--sunk);
+}
+.segmento {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.segmento:hover { color: var(--ink); }
+.segmento:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.segmento[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.mapa-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 371px;
+  gap: 25px;
+  align-items: stretch;
+  margin-top: 18px;
+}
+
+/* ---- Card do mapa ---- */
+.mapa-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+}
+
+/* Janela do mapa: com zoom, rola para ver o resto */
+.mapa-janela {
+  overflow: auto;
+  flex: 1;
+}
+
+.mapa-desenho {
+  position: relative;
+  width: min(619px, 100%);
+  margin: 0 auto;
+  aspect-ratio: 597 / 643;
+  transform-origin: top left;
+}
+.mapa-desenho svg { display: block; width: 100%; height: 100%; }
+
+/* Blocos do mapa são clicáveis */
+.mapa-desenho path[data-area^="bloco-"] {
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.mapa-desenho path[data-area^="bloco-"]:hover { opacity: 0.85; }
+
+/* Marcador do bloco: losango branco com a letra na cor do bloco + bolinha de status */
+.mapa-marcador {
+  --tam: 34px;
+  --cor: var(--surface);
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.mapa-marcador:hover { transform: translate(-50%, -50%) scale(1.08); }
+.mapa-marcador:focus-visible { outline: none; }
+.mapa-marcador:focus-visible::before { box-shadow: var(--focus-ring); }
+
+.mapa-marcador .status {
+  position: absolute;
+  top: -5px;
+  left: 25px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+
+/* Zoom (+ / −) no canto do mapa */
+.mapa-zoom {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 1;
+  display: grid;
+  width: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.mapa-zoom .btn-icone { width: 34px; height: 35px; border-radius: 0; }
+.mapa-zoom .btn-icone + .btn-icone { border-top: 1px solid var(--line-2); }
+.mapa-zoom .btn-icone:first-child { border-radius: 9px 9px 0 0; }
+.mapa-zoom .btn-icone:last-child { border-radius: 0 0 9px 9px; }
+.mapa-zoom .btn-icone:disabled { opacity: 0.4; cursor: default; }
+.mapa-zoom .btn-icone:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Legenda embaixo do mapa */
+.mapa-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin: 0;
+  padding: 12px 0 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  list-style: none;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.mapa-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 120px;
+}
+.mapa-legenda .status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ---- Painel do bloco ---- */
+.bloco-painel {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 12px 24px;
+}
+
+.bloco-painel-topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-2);
+}
+.bloco-painel-topo .losango { --tam: 50px; font-size: 24px; }
+.bloco-painel-topo h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+  color: var(--ink);
+}
+.bloco-painel-topo p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.salas-do-bloco {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada sala leva para a página dela (a mesma do QR) */
+.sala-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 14px 12px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.sala-item:hover,
+.sala-item--destaque { background: var(--bg); }
+.sala-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.sala-item strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+}
+.sala-item .selo { justify-self: end; }
+.sala-item-detalhe,
+.sala-item-quando {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sala-item-quando {
+  font-weight: 500;
+  text-align: right;
+}
+
+.salas-vazio {
+  margin: 16px 12px 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* Botão no pé do painel (margem automática empurra para baixo) */
+.bloco-painel .btn {
+  justify-content: center;
+  margin: auto 12px 0;
+}
+.salas-do-bloco,
+.salas-vazio { margin-bottom: 24px; }
+
+/* ---- Menu só com ícones: painel do bloco vai para baixo do mapa ---- */
+@media (max-width: 1279px) {
+  .mapa-layout { grid-template-columns: 1fr; }
+}
+
+/* ---- Celular ---- */
+@media (max-width: 767px) {
+  .segmentos {
+    display: flex;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .mapa-card { padding: 12px; }
+  .mapa-marcador { --tam: 26px; font-size: 13px; }
+  .mapa-marcador .status { left: 18px; width: 13px; height: 13px; }
+  .mapa-zoom { top: 12px; right: 12px; }
+  .mapa-legenda li { width: 50%; }
+}
+
+/* ==========================================================
+   TELA Mural de eventos (eventos.html) — Figma 27:1724
+   Tela pensada para o celular; no computador fica numa coluna.
+   ========================================================== */
+.mural { max-width: 560px; }
+
+/* Card de destaque: próximo evento, azul-noite com o mapa ao fundo */
+.evento-destaque {
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+  padding: 22px 20px 16px;
+  border-radius: 22px;
+  color: var(--on-night);
+  background: var(--navy-night);
+  box-shadow: var(--shadow-2);
+}
+
+/* Mapa decorativo no canto, com o bloco do evento pintado */
+.evento-mapa {
+  position: absolute;
+  top: 10px;
+  right: 7px;
+  width: 167px;
+  aspect-ratio: 524.937 / 565.864;
+}
+.evento-marcador {
+  --tam: 14px;
+  --cor: var(--surface);
+  position: absolute;
+  font-size: 7px;
+  transform: translate(-50%, -50%);
+}
+
+/* Texto e botões ficam por cima do mapa */
+.evento-destaque > :not(.evento-mapa) { position: relative; }
+
+.evento-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--on-night-tag);
+  background: var(--night-tag);
+}
+
+.evento-destaque h2 {
+  max-width: 260px;
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.18;
+}
+.evento-destaque-local {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  color: var(--on-night-2);
+}
+
+.evento-destaque-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Botão branco sobre o azul-noite */
+.btn-claro {
+  min-width: 140px;
+  height: 40px;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--navy);
+  background: var(--surface);
+}
+.btn-claro:hover:not(:disabled) { background: var(--sunk); }
+.btn-claro:disabled { opacity: 1; cursor: default; color: var(--ok); }
+
+.evento-horas {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--accent-night);
+  background: var(--accent-night-bg);
+}
+
+/* ---- Próximos ---- */
+.mural-secao {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 25px 4px 10px;
+}
+.mural-secao h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.mural-secao button {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: none;
+  cursor: pointer;
+}
+.mural-secao button:hover { color: var(--ink); }
+
+.eventos-lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.evento-item {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 12px;
+  border-radius: 14px;
+}
+
+/* Caixinha da data: "09 DEZ" */
+.evento-data {
+  display: grid;
+  place-content: center;
+  height: 44px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  text-align: center;
+  background: var(--bg);
+}
+.evento-data strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+.evento-data span {
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
+}
+
+.evento-item h3 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.evento-item-local {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.evento-item-local .losango { --tam: 11px; }
+
+/* ---- Cantina e monitoria ---- */
+.mural-servicos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+}
+.servico { padding: 16px 16px 14px; }
+.servico-icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--navy-soft);
+}
+.servico-icone--cantina { background: var(--warm-bg); }
+.servico-rotulo {
+  margin: 18px 0 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.servico h3 {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.servico p:not(.servico-rotulo) {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.servico .servico-extra { font-size: var(--text-xs); }
+.servico .selo { height: 20px; margin-top: 8px; font-size: 10px; }
+
+/* ==========================================================
+   TELA Detalhe do evento (eventos.html?id=1) — Figma 27:1872
+   No celular ocupa a tela toda (sem cabeçalho e sem barra inferior).
+   ========================================================== */
+.evento-detalhe { max-width: 560px; }
+
+/* Topo azul-noite com o mapa do campus e o bloco do evento */
+.detalhe-topo {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 330px;
+  padding: 100px 20px 16px;
+  border-radius: var(--radius-panel);
+  color: var(--on-night);
+  background: var(--navy-night);
+}
+.detalhe-topo > :not(.evento-mapa, .detalhe-voltar) { position: relative; }
+.detalhe-topo .evento-mapa { top: 40px; left: 150px; right: auto; width: 251px; }
+.detalhe-topo .evento-marcador { --tam: 16px; font-size: 8px; }
+
+.detalhe-voltar {
+  position: absolute;
+  top: 52px;
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--night-map);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.detalhe-voltar:hover { background: var(--night-tag); }
+.detalhe-voltar:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.detalhe-topo .evento-etiqueta { align-self: flex-start; }
+.detalhe-topo h1 {
+  max-width: 300px;  /* quebra como no Figma: "Segurança da Informação / na prática" */
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 28px;
+}
+.detalhe-quando {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--on-night-2);
+}
+
+.detalhe-corpo { padding-top: 16px; }
+
+/* Faixa verde "Você está inscrito · Cancelar" */
+.inscrito-faixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px 0 14px;
+  border-radius: 14px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+.inscrito-check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.inscrito-check img { width: 9px; }
+.inscrito-faixa button {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ok);
+  background: none;
+  cursor: pointer;
+}
+.inscrito-faixa button:hover { text-decoration: underline; }
+
+/* Card com palestrante, vagas e horas */
+.detalhe-info { margin-top: 14px; padding: 20px; }
+.detalhe-rotulo {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.detalhe-palestrante {
+  margin: 4px 0 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line-2);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.detalhe-vagas {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.detalhe-vagas strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* Barra de vagas ocupadas */
+.barra-vagas {
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--sunk);
+}
+.barra-vagas span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--navy);
+}
+
+.detalhe-horas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.detalhe-acoes {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+.detalhe-acoes .btn {
+  height: 50px;
+  font-size: var(--text-md);
+}
+
+.detalhe-nota {
+  margin: 28px 0 0;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+@media (max-width: 767px) {
+  .tela-detalhe .app { padding-bottom: 0; }
+  .tela-detalhe .cabecalho,
+  .tela-detalhe .barra-inferior { display: none; }
+  .tela-detalhe .conteudo { padding: 0 0 var(--space-6); }
+  .tela-detalhe .detalhe-topo { border-radius: 0; }
+  .tela-detalhe .detalhe-corpo { padding: 16px 16px 0; }
+}
+
+/* Mural: itens e título do destaque levam ao detalhe */
+.eventos-lista a.evento-item { color: inherit; text-decoration: none; }
+.evento-destaque h2 a { color: inherit; text-decoration: none; }
+.evento-destaque h2 a:hover { text-decoration: underline; }
+.detalhe-inscrever { width: 100%; height: 48px; }
+
+/* ==========================================================
+   TELA Avisos (avisos.html) — Figma 27:1955
+   Alertas gerais em vermelho no topo, avisos das aulas num card
+   e o calendário acadêmico embaixo.
+   ========================================================== */
+.avisos-tela { max-width: 560px; }
+
+/* Segmentos ocupando a largura toda: Todos · Minhas aulas · Campus */
+.segmentos--cheio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  margin-top: 20px;
+  border-radius: 12px;
+}
+.segmentos--cheio .segmento { height: 32px; border-radius: 9px; }
+
+.alertas-gerais {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.alerta-geral {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--err-line);
+  border-radius: var(--radius-card);
+  background: var(--err-bg);
+}
+.alerta-geral-icone {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.alerta-geral-rotulo {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--err);
+}
+.alerta-geral h2 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.alerta-geral p:last-child {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* Card com os avisos das aulas */
+.avisos-card { margin-top: 12px; padding: 18px 16px; }
+.avisos-card ul { margin: 0; padding: 0; list-style: none; }
+
+.aviso-item {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+}
+.aviso-item + .aviso-item { margin-top: 18px; }
+.aviso-item .aviso-icone { border-radius: var(--radius-control); }
+
+/* Linha divisória só embaixo do texto, como no Figma */
+.aviso-item:not(:last-child) .aviso-item-texto {
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line-2);
+}
+.aviso-item h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.aviso-item-linha {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.aviso-item-detalhe {
+  margin: 3px 0 0;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.avisos-vazio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* Calendário acadêmico: 3 cartões lado a lado */
+.calendario-titulo {
+  margin: 36px 4px 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.datas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.data-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 128px;
+  padding: 14px 14px 16px 26px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+/* Barrinha colorida do tipo da data */
+.data-card::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 4px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--neu);
+}
+.data-card--provas::before    { background: var(--warn); }
+.data-card--evento::before    { background: var(--accent); }
+.data-card--matricula::before { background: var(--info); }
+
+.data-card strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+  color: var(--ink);
+}
+.data-card span {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.data-card p {
+  margin: auto 0 0 -12px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* ==========================================================
+   TELA Professor avisa a turma (avisos.html, perfil professor) — Figma 27:2073
+   ========================================================== */
+.avisar { max-width: 560px; }
+
+/* "‹ Voltar" */
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.voltar-circulo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.voltar:hover .voltar-circulo { background: var(--sunk); }
+.voltar:focus-visible { outline: none; }
+.voltar:focus-visible .voltar-circulo { box-shadow: var(--focus-ring); }
+
+.avisar .pagina-titulo { margin-top: 18px; }
+.avisar .pagina-sub { font-size: 13px; color: var(--ink-3); }
+
+.avisar-rotulo {
+  display: block;
+  margin: 28px 4px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
+}
+
+/* Turma: card com um <select> invisível por cima (abre a lista nativa) */
+.turma-escolha {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 0 18px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.turma-escolha:has(select:focus-visible) { box-shadow: var(--focus-ring); }
+.turma-escolha .losango { --tam: 28px; font-size: 13px; }
+.turma-escolha strong {
+  display: block;
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.turma-escolha span:not(.losango) { font-size: var(--text-sm); color: var(--ink-3); }
+.turma-escolha select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Tipo de aviso: opções com ícone à esquerda e rádio à direita */
+.tipos { gap: 8px; margin: 0; }
+.tipos .alternativa {
+  height: 46px;
+  gap: 14px;
+  padding: 0 14px 0 16px;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.tipos .alternativa svg { color: var(--ink-3); }
+.tipos .radio { margin-left: auto; }
+.tipos .alternativa:has(input:checked) { font-weight: 600; color: var(--navy); }
+.tipos .alternativa:has(input:checked) svg { color: var(--navy); }
+
+.avisar .segmentos--cheio { margin-top: 0; }
+
+/* Mensagem com contador "36/140" */
+.mensagem-caixa {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.mensagem-caixa:focus-within { box-shadow: var(--focus-ring); }
+.mensagem-caixa textarea {
+  display: block;
+  width: 100%;
+  min-height: 66px;
+  padding: 14px 16px 22px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  resize: vertical;
+}
+.mensagem-caixa textarea:focus { outline: none; }
+.mensagem-contador {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.avisar-previa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 4px 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.avisar-previa img { width: 15px; }
+
+.avisar-enviar {
+  width: 100%;
+  height: 52px;
+  margin-top: 20px;
+  font-size: var(--text-md);
+}
+.avisar-vazio { margin: 0; font-size: 13px; color: var(--ink-3); }
+
+@media (max-width: 767px) {
+  .tela-detalhe .avisar { padding: 16px 16px 0; }
+}
+
+/* ==========================================================
+   TELA Espaços (espacos.html) — Figma 27:2148
+   Salas de estudo livres agora (com "Reservar") e
+   equipamentos para empréstimo (com "Pedir").
+   ========================================================== */
+.espacos { max-width: 560px; }
+
+.segmentos--duas { grid-template-columns: repeat(2, 1fr); }
+
+.espacos-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.espacos-contagem {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ok-bg);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+/* ---- Salas de estudo ---- */
+.estudo-lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.estudo-sala {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 0 13px;
+  border-radius: 14px;
+}
+.estudo-sala .losango { --tam: 26px; font-size: 13px; }
+.estudo-sala div { flex: 1; min-width: 0; }
+.estudo-sala strong { display: block; font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+.estudo-sala span:not(.losango) { font-size: var(--text-sm); color: var(--ink-3); }
+.estudo-sala .btn { width: 88px; height: 36px; padding: 0; font-size: var(--text-sm); }
+
+/* ---- Equipamentos ---- */
+.equipamentos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; margin: 0; padding: 0; list-style: none; }
+.equipamento {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  min-height: 106px;
+  padding: 13px 13px 12px;
+  border-radius: 14px;
+}
+.equipamento-icone {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+.equipamento h3 { grid-column: 1 / -1; margin: 12px 0 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.equipamento p { margin: 2px 0 0; font-size: var(--text-sm); font-weight: 500; color: var(--ok); }
+.equipamento-pedir {
+  align-self: end;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+.equipamento-pedir:hover { text-decoration: underline; }
+.equipamento-pedir:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
+
+/* Sem nenhum disponível: tracejado e cinza */
+.equipamento--indisponivel {
+  border: 1px dashed var(--line-2);
+  background: var(--bg);
+  box-shadow: none;
+}
+.equipamento--indisponivel .equipamento-icone { background: var(--sunk); color: var(--ink-3); }
+.equipamento--indisponivel h3,
+.equipamento--indisponivel p { color: var(--ink-3); font-weight: 400; }
+
+/* ==========================================================
+   TELA Avaliar sala (avaliar.html) — Figma 27:2274
+   Notas com estrelas, "Algo para melhorar?" em chips,
+   e achados e perdidos embaixo.
+   ========================================================== */
+.avaliar { max-width: 560px; }
+.avaliar .pagina-titulo { margin-top: 18px; }
+.avaliar .pagina-sub { font-size: 13px; color: var(--ink-3); }
+
+/* ---- Notas ---- */
+.notas {
+  display: grid;
+  gap: 26px;
+  margin: 20px 0 0;
+  padding: 20px 20px 30px;
+  border: 1px solid var(--line);
+}
+.nota { display: flex; align-items: center; justify-content: space-between; min-width: 0; margin: 0; padding: 0; border: 0; }
+.nota legend { float: left; padding: 0; font-size: var(--text-base); font-weight: 500; color: var(--ink-2); }
+.estrelas { display: flex; gap: 8px; }
+.estrela { position: relative; display: grid; place-items: center; width: 26px; height: 26px; color: var(--sunk); cursor: pointer; }
+.estrela svg { width: 26px; height: 26px; transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.estrela:hover svg { transform: scale(1.12); }
+.estrela--acesa { color: var(--accent); }
+/* O rádio fica invisível por cima da estrela: o teclado e o leitor de tela continuam funcionando */
+.estrela input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.estrela:has(input:focus-visible) { border-radius: 50%; box-shadow: var(--focus-ring); }
+
+/* ---- Algo para melhorar? ---- */
+.avaliar-rotulo {
+  margin: 24px 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.chip:hover { background: var(--sunk); }
+.chip svg { display: none; }
+.chip[aria-pressed="true"] { border-color: var(--navy-line); background: var(--navy-soft); font-weight: 600; color: var(--navy); }
+.chip[aria-pressed="true"] svg { display: block; }
+
+.avaliar-enviar { width: 100%; height: 48px; margin-top: 16px; font-size: var(--text-base); }
+
+/* ---- Achados e perdidos ---- */
+.achados-titulo { margin: 26px 4px 12px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.achados { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.achado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 0 14px;
+  border-radius: 14px;
+}
+.achado-icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--ink-3);
+}
+.achado strong { display: block; font-size: var(--text-base); font-weight: 600; color: var(--ink); }
+.achado span:not(.achado-icone) { font-size: var(--text-sm); color: var(--ink-3); }
+
+.achados-registrar { width: 100%; height: 48px; margin-top: 20px; font-size: var(--text-base); box-shadow: var(--shadow-1); }
+
+@media (max-width: 767px) {
+  .tela-detalhe .avaliar { padding: 16px 16px 0; }
+}
+
+/* ==========================================================
+   TELA Modo calouro (calouro.html) — Figma 27:2350
+   Rota no mapa até a sala da próxima aula, com opção
+   de rota acessível (sem escadas) e os passos embaixo.
+   ========================================================== */
+.calouro { max-width: 560px; }
+.calouro .pagina-sub { font-size: 13px; color: var(--ink-3); }
+
+/* ---- Rota acessível: interruptor ---- */
+.rota-acessivel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+.rota-acessivel svg { flex-shrink: 0; color: var(--navy); }
+.rota-acessivel span { flex: 1; }
+.interruptor {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.interruptor::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.interruptor:checked { background: var(--navy); }
+.interruptor:checked::after { transform: translateX(16px); }
+.interruptor:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ---- Mapa com a rota ---- */
+.calouro-mapa { margin-top: 10px; padding: 4px 0 12px; }
+.calouro-desenho {
+  position: relative;
+  width: 83%;
+  margin: 0 auto;
+  aspect-ratio: 597 / 643;
+}
+.calouro-desenho > svg { display: block; width: 100%; height: 100%; }
+
+.calouro-marcador {
+  --tam: 22px;
+  --cor: var(--surface);
+  position: absolute;
+  font-size: 10px;
+  transform: translate(-50%, -50%);
+}
+
+/* Linha pontilhada, ponto de partida (azul) e chegada (laranja) — desenhados dentro do SVG */
+.rota-linha { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 16; }
+.rota-inicio { fill: var(--navy); stroke: var(--surface); stroke-width: 6; }
+.rota-fim { fill: var(--accent); stroke: var(--surface); stroke-width: 6; }
+
+.rota-sala {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--surface);
+  white-space: nowrap;
+  transform: translate(14px, -50%);
+}
+
+/* ---- Passos ---- */
+.rota-titulo { margin: 18px 4px 14px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.passos { margin: 0; padding: 0 0 0 7px; list-style: none; }
+.passo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.passo::before {
+  content: "";
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: 0 1px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+/* Linha entre um passo e o próximo */
+.passo + .passo::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 8px;
+  width: 2px;
+  height: 20px;
+  background: var(--line);
+}
+.passo:first-child { font-weight: 600; color: var(--ink); }
+.passo:first-child::before {
+  content: "1";
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 0;
+  background: var(--navy);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--surface);
+}
+
+/* ==========================================================
+   TELA Ocupação (ocupacao.html) — Figma 27:1114
+   Números do mês, mapa de calor por dia e horário
+   e ranking das salas mais usadas.
+   ========================================================== */
+/* Título da página com um botão à direita (Ocupação, Mapa) */
+.pagina-topo { display: flex; align-items: center; gap: var(--space-6); }
+.pagina-topo > div { flex: 1; min-width: 0; }
+.pagina-topo .btn { height: 42px; padding: 0 22px; font-size: 13px; }
+
+.ocupacao-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 371px;
+  gap: 24px;
+  align-items: stretch;
+  margin-top: 24px;
+}
+.ocupacao-card { padding: 24px; }
+.ocupacao-card .card-titulo { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.ocupacao-card .card-meta { margin-top: 6px; font-size: var(--text-sm); }
+
+/* ---- Mapa de calor ---- */
+.calor-janela { overflow-x: auto; margin-top: 18px; }
+.calor {
+  display: grid;
+  grid-template-columns: 45px repeat(var(--colunas, 8), minmax(58px, 1fr));
+  grid-template-rows: 24px;
+  grid-auto-rows: 72px;
+  gap: 6px;
+  min-width: 560px;
+}
+.calor-horario {
+  align-self: end;
+  height: auto;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-align: center;
+  color: var(--ink-3);
+}
+.calor-dia { align-self: center; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+
+/* Cada célula: azul institucional com mais força quanto maior o uso (--uso de 0 a 100) */
+.calor-celula {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--navy) calc(6% + var(--uso) * 0.94%), transparent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.calor-celula--escura { color: var(--surface); }
+.calor-celula--vazia { background: color-mix(in srgb, var(--navy) 6%, transparent); font-weight: 500; color: var(--ink-3); }
+
+.calor-legenda {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 18px 0 0;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.calor-legenda i {
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--navy) var(--forca), transparent);
+}
+.calor-legenda span:first-child { margin-right: 6px; }
+.calor-legenda span:last-child { margin-left: 8px; }
+
+/* ---- Salas mais usadas ---- */
+.ocupacao-ranking { display: flex; flex-direction: column; }
+.ranking { display: grid; gap: 22px; margin: 28px 0 0; padding: 0; list-style: none; }
+.ranking-item {
+  display: grid;
+  grid-template-columns: 20px auto 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 10px;
+}
+.ranking-posicao { font-size: var(--text-sm); font-weight: 600; color: var(--ink-3); }
+.ranking-item .losango { --tam: 12px; }
+.ranking-sala { font-size: 13px; font-weight: 600; color: var(--ink); }
+.ranking-uso { font-size: var(--text-base); font-weight: 700; color: var(--ink); }
+.ranking-barra {
+  grid-column: 2 / -1;
+  height: 5px;
+  border-radius: 2.5px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.ranking-barra span { display: block; height: 100%; border-radius: 2.5px; background: var(--cor); }
+
+/* ---- Sugestão do sistema ---- */
+.sugestao-sistema {
+  margin: auto -12px -12px;
+  padding: 18px 16px 18px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+}
+.sugestao-sistema h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.sugestao-sistema p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+
+@media (max-width: 1279px) {
+  .ocupacao-layout { grid-template-columns: minmax(0, 1fr); }
+  .sugestao-sistema { margin-top: 28px; }
+}
+@media (max-width: 767px) {
+  .pagina-topo { flex-direction: column; align-items: stretch; }
+  .ocupacao-card { padding: 20px 16px; }
+}
+
+/* "Baixar relatório PDF": o navegador imprime só o painel (Salvar como PDF) */
+@media print {
+  .menu-lateral, .cabecalho, .barra-inferior, .pagina-topo .btn, .toasts { display: none !important; }
+  .app, .principal, .conteudo {
+    display: block;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: var(--surface);
+    box-shadow: none;
+  }
+  .conteudo { zoom: 0.8; }   /* cabe numa folha A4 deitada */
+  .ocupacao-layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; margin-top: 16px; }
+  html, body, .app { background: var(--surface); }
+  /* A folha A4 é mais estreita que a tela: mantém os 4 números lado a lado */
+  .indicadores { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; padding: 14px 0; }
+  .indicador + .indicador { border-top: 0; border-left: 1px solid var(--line-2); padding-top: 0; }
+  .card { box-shadow: none; break-inside: avoid; }
+  .calor { grid-auto-rows: 44px; min-width: 0; }
+  .ranking { gap: 14px; margin-top: 18px; }
+  /* Imprime as cores (células, losangos, selos) mesmo sem "gráficos de fundo" */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@page { size: A4 landscape; margin: 10mm; }

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coordenação · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <!-- Saudação + Nova reserva -->
+        <div class="coord-topo">
+          <div>
+            <p class="label saudacao-data" id="data-longa"></p>
+            <h1 class="saudacao-titulo" id="saudacao">Olá!</h1>
+            <p class="saudacao-sub" id="resumo"></p>
+          </div>
+          <a class="btn btn-primario" href="reserva.html">
+            <span class="icone" aria-hidden="true"><img src="assets/icones/mais-branco.svg" alt=""></span>
+            Nova reserva
+          </a>
+        </div>
+
+        <!-- Indicadores do dia -->
+        <dl class="card indicadores" aria-label="Indicadores de hoje">
+          <div class="indicador">
+            <dt>Reservas hoje</dt>
+            <dd><span class="indicador-numero" id="total-reservas">–</span><span class="selo selo--mini selo--sem-ponto" id="selo-reservas" hidden></span></dd>
+          </div>
+          <div class="indicador">
+            <dt>Conflitos evitados no mês</dt>
+            <dd><span class="indicador-numero" id="total-conflitos">–</span><span class="selo selo--mini selo--sem-ponto selo--info">pelo sistema</span></dd>
+          </div>
+          <div class="indicador">
+            <dt>Salas livres agora</dt>
+            <dd><span class="indicador-numero" id="total-livres">–</span><span class="selo selo--mini selo--sem-ponto selo--manutencao" id="selo-livres"></span></dd>
+          </div>
+          <div class="indicador">
+            <dt>Em manutenção</dt>
+            <dd><span class="indicador-numero" id="total-manutencao">–</span><span class="selo selo--mini selo--sem-ponto selo--em-breve" id="selo-manutencao" hidden></span></dd>
+          </div>
+        </dl>
+
+        <div class="coord-grade">
+
+          <!-- Agenda de hoje -->
+          <section class="card" aria-labelledby="titulo-agenda">
+            <div class="card-topo">
+              <h2 class="card-titulo" id="titulo-agenda">Agenda de hoje</h2>
+              <label class="sr-only" for="filtro-bloco">Filtrar por bloco</label>
+              <select class="filtro-bloco" id="filtro-bloco">
+                <option value="">Todos os blocos</option>
+              </select>
+              <button class="link-seta" type="button" id="ver-tudo" aria-expanded="false">
+                <span id="ver-tudo-texto">Ver tudo</span>
+                <span class="icone" aria-hidden="true"><img src="assets/icones/chevron-direita.svg" alt=""></span>
+              </button>
+            </div>
+            <div class="agenda-rolagem">
+              <table class="agenda">
+                <thead>
+                  <tr><th>Horário</th><th>Disciplina</th><th>Sala</th><th>Professor</th><th>Status</th></tr>
+                </thead>
+                <tbody id="linhas-agenda"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Precisa de atenção -->
+          <section class="card" aria-labelledby="titulo-alertas">
+            <div class="card-topo">
+              <h2 class="card-titulo" id="titulo-alertas">Precisa de atenção</h2>
+              <span class="selo selo--mini selo--alterada" id="selo-alertas" style="margin-left:auto" hidden></span>
+            </div>
+            <ul class="alertas" id="lista-alertas"></ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: realocar turma (mesmo visual do aviso de conflito, Figma 27:606) -->
+  <div class="modal-fundo" id="modal-realocar" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="realocar-titulo">
+      <div class="modal-corpo">
+        <span class="modal-icone" aria-hidden="true"><img src="assets/icones/chave-vermelha.svg" alt=""></span>
+        <button class="btn-icone modal-fechar" type="button" data-fechar aria-label="Fechar">
+          <img src="assets/icones/fechar.svg" width="10.5975" height="10.5975" alt="">
+        </button>
+
+        <h2 class="modal-titulo" id="realocar-titulo"></h2>
+        <p class="modal-texto" id="realocar-texto"></p>
+
+        <p class="label alternativas-titulo" id="realocar-opcoes-titulo">Salas sugeridas pelo sistema</p>
+        <fieldset class="alternativas" id="realocar-opcoes" aria-labelledby="realocar-opcoes-titulo"></fieldset>
+      </div>
+
+      <div class="modal-rodape">
+        <button class="btn btn-secundario" type="button" data-fechar>Cancelar</button>
+        <button class="btn btn-primario" type="button" id="confirmar-realocacao"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Início da coordenação: indicadores, agenda do dia e alertas.
+    // "Realocar turma" pede ao sistema as melhores salas e muda a reserva;
+    // o aluno recebe "Sua sala mudou" na hora (Socket.IO).
+    // ==========================================================
+
+    // O status da sala (Livre / Em breve / Ocupada) vem do ui.js: statusNaAgenda()
+    const LINHAS_INICIAIS = 6;     // a agenda mostra 6 linhas; "Ver tudo" mostra o resto
+    const MINUTOS_SEM_CHECKIN = 15; // regra da sala fantasma
+
+    let salas = [];
+    let reservasHoje = [];
+    let alteradasPorProfessor = [];  // professor mudou de sala sem aprovação (a coordenação é informada)
+    let mostrarTudo = false;
+    let reservaParaRealocar = null;
+
+    const modal = document.getElementById('modal-realocar');
+
+    // ---------- Ajudas ----------
+    function minutosAgora() {
+      const agora = agoraDemo();
+      return agora.getHours() * 60 + agora.getMinutes();
+    }
+
+    function hhmm(dataHora) {
+      return dataHora.slice(11, 16);
+    }
+
+    function htmlSala(idSala) {
+      return `<span class="sala"><span class="losango losango--${idSala[0].toLowerCase()}" aria-hidden="true"></span>${esc(idSala)}</span>`;
+    }
+
+    // Uma sala está livre agora se não está em manutenção e não tem aula acontecendo
+    function salaLivreAgora(sala) {
+      const agora = minutosAgora();
+      return !sala.manutencao && !reservasHoje.some((r) => r.sala === sala.id && r.status !== 'cancelada'
+        && emMinutos(r.inicio) <= agora && agora < emMinutos(r.fim));
+    }
+
+    // ---------- Alertas ("Precisa de atenção") ----------
+    // urgente: sala com problema e aula ainda hoje → "Realocar turma"
+    // fantasma: aula começou há 15 min ou mais sem check-in
+    // alterada: professor mudou a sala da própria aula → "Desfazer"
+    // info: sala com problema mas sem aula hoje → só "Ver detalhes"
+    function montarAlertas() {
+      const agora = minutosAgora();
+      const urgentes = [];
+      const informativos = [];
+
+      for (const sala of salas.filter((s) => s.problema)) {
+        const p = sala.problema;
+        const quando = p.reportadoEm ? `reportado via ${p.origem || 'QR'} às ${hhmm(p.reportadoEm)}` : (p.detalhe || 'em manutenção');
+        const aula = reservasHoje.find((r) => r.sala === sala.id && r.status !== 'cancelada' && emMinutos(r.fim) > agora);
+        if (aula) {
+          urgentes.push({ tipo: 'urgente', icone: 'chave-vermelha', titulo: textoDoProblema(p), texto: `${sala.id} · ${quando}`, reserva: aula });
+        } else {
+          informativos.push({ tipo: 'info', icone: 'chave', titulo: textoDoProblema(p), texto: `${sala.id} · ${quando}`, sala: sala.id });
+        }
+      }
+
+      const fantasmas = reservasHoje
+        .filter((r) => r.status === 'ativa' && !r.checkin
+          && agora >= emMinutos(r.inicio) + MINUTOS_SEM_CHECKIN && agora < emMinutos(r.fim))
+        .map((r) => ({ tipo: 'fantasma', icone: 'faisca-ambar', titulo: 'Sala fantasma liberada', texto: `${r.sala} sem check-in por ${MINUTOS_SEM_CHECKIN} min`, sala: r.sala }));
+
+      // "Prof. Marcelo mudou Desafio de Inovação de B-204 para G-108". Só informa: não conta como pendente.
+      const alteradas = alteradasPorProfessor.map((r) => ({
+        tipo: 'alterada',
+        icone: 'porta-laranja',
+        titulo: `${nomeCurto(r.alteradoPor.nome)} mudou ${r.disciplina} de ${r.salaAnterior} para ${r.sala}`,
+        texto: `${diaRelativo(r.data)}, ${r.inicio}–${r.fim} · ${r.turma} · turma avisada às ${hhmm(r.alteradoEm)}`,
+        desfazer: r,
+      }));
+
+      return {
+        alertas: [...urgentes, ...fantasmas, ...alteradas, ...informativos],
+        precisamAtencao: urgentes.length + fantasmas.length,
+      };
+    }
+
+    function mostrarAlertas(alertas, precisamAtencao) {
+      const selo = document.getElementById('selo-alertas');
+      selo.hidden = precisamAtencao === 0;
+      selo.textContent = precisamAtencao;
+
+      const lista = document.getElementById('lista-alertas');
+      if (!alertas.length) {
+        lista.innerHTML = '<li class="card-meta">Tudo certo por aqui. Nenhum alerta agora.</li>';
+        return;
+      }
+      lista.innerHTML = alertas.map((a) => `
+        <li class="alerta alerta--${a.tipo}">
+          <span class="alerta-icone" aria-hidden="true"><img src="assets/icones/${a.icone}.svg" alt=""></span>
+          <div>
+            <p class="alerta-titulo">${esc(a.titulo)}</p>
+            <p class="alerta-texto">${esc(a.texto)}</p>
+            ${botaoDoAlerta(a)}
+          </div>
+        </li>`).join('');
+    }
+
+    function botaoDoAlerta(alerta) {
+      if (alerta.reserva) {
+        return `<button class="btn btn-primario" type="button" data-realocar="${alerta.reserva.id}">Realocar turma</button>`;
+      }
+      if (alerta.desfazer) {
+        return `<button class="btn btn-secundario" type="button" data-desfazer="${alerta.desfazer.id}">Desfazer</button>`;
+      }
+      return `<a class="btn btn-secundario" href="sala.html?id=${encodeURIComponent(alerta.sala)}">Ver detalhes</a>`;
+    }
+
+    // "Prof. Marcelo Semmer" → "Prof. Marcelo"
+    function nomeCurto(nome) {
+      return nome.split(' ').slice(0, 2).join(' ');
+    }
+
+    // ---------- Saudação e indicadores ----------
+    function mostrarTopo(usuario, precisamAtencao, ontem, estatisticas) {
+      const agora = agoraDemo();
+      document.getElementById('data-longa').textContent =
+        agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const cumprimento = agora.getHours() < 12 ? 'Bom dia' : agora.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
+      document.getElementById('saudacao').textContent = `${cumprimento}, ${usuario.nome.split(' ')[0]}.`;
+
+      const alertas = precisamAtencao === 0 ? 'nenhum alerta pendente'
+        : precisamAtencao === 1 ? '1 alerta precisa da sua atenção'
+        : `${precisamAtencao} alertas precisam da sua atenção`;
+      document.getElementById('resumo').textContent = `${salas.length} salas no campus · ${alertas}.`;
+
+      // Reservas hoje (sem as canceladas) e a diferença para ontem
+      const ativas = reservasHoje.filter((r) => r.status !== 'cancelada').length;
+      const ativasOntem = ontem.filter((r) => r.status !== 'cancelada').length;
+      const diferenca = ativas - ativasOntem;
+      document.getElementById('total-reservas').textContent = ativas;
+      const seloReservas = document.getElementById('selo-reservas');
+      seloReservas.hidden = false;
+      seloReservas.className = 'selo selo--mini selo--sem-ponto ' + (diferenca >= 0 ? 'selo--livre' : 'selo--manutencao');
+      seloReservas.textContent = diferenca === 0 ? 'igual a ontem' : `${diferenca > 0 ? '+' : ''}${diferenca} vs. ontem`;
+
+      document.getElementById('total-conflitos').textContent = estatisticas.conflitosEvitadosNoMes ?? 0;
+
+      document.getElementById('total-livres').textContent = salas.filter(salaLivreAgora).length;
+      document.getElementById('selo-livres').textContent = `de ${salas.length}`;
+
+      const emManutencao = salas.filter((s) => s.manutencao);
+      document.getElementById('total-manutencao').textContent = emManutencao.length;
+      const seloManutencao = document.getElementById('selo-manutencao');
+      seloManutencao.hidden = emManutencao.length === 0;
+      seloManutencao.textContent = emManutencao.map((s) => s.id).join(' · ');
+    }
+
+    // ---------- Agenda de hoje ----------
+    function mostrarAgenda() {
+      const bloco = document.getElementById('filtro-bloco').value;
+      const filtradas = reservasHoje.filter((r) => !bloco || r.sala.startsWith(bloco));
+      const visiveis = mostrarTudo ? filtradas : filtradas.slice(0, LINHAS_INICIAIS);
+
+      // "Ver tudo" só aparece se houver linhas escondidas
+      const verTudo = document.getElementById('ver-tudo');
+      verTudo.hidden = filtradas.length <= LINHAS_INICIAIS;
+      verTudo.setAttribute('aria-expanded', mostrarTudo);
+      document.getElementById('ver-tudo-texto').textContent = mostrarTudo ? 'Ver menos' : 'Ver tudo';
+
+      const corpo = document.getElementById('linhas-agenda');
+      if (!visiveis.length) {
+        corpo.innerHTML = '<tr><td colspan="5" class="agenda-vazia">Nenhuma reserva hoje neste bloco.</td></tr>';
+        return;
+      }
+      corpo.innerHTML = visiveis.map((r) => {
+        const status = statusNaAgenda(r);
+        return `
+          <tr>
+            <td class="agenda-hora">${r.inicio}</td>
+            <td class="agenda-disciplina"><strong>${esc(r.disciplina)}</strong><span>${esc(r.turma)}</span></td>
+            <td>${htmlSala(r.sala)}</td>
+            <td><span class="agenda-professor"><span class="avatar avatar--pequeno" aria-hidden="true">${iniciaisDe(r.professor)}</span>${esc(r.professor)}</span></td>
+            <td><span class="selo selo--${status.classe}">${status.texto}</span></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function preencherFiltro() {
+      const filtro = document.getElementById('filtro-bloco');
+      if (filtro.options.length > 1) return; // já preenchido
+      const blocos = [...new Set(salas.map((s) => s.bloco))].sort();
+      filtro.insertAdjacentHTML('beforeend', blocos.map((b) => `<option value="${b}">Bloco ${b}</option>`).join(''));
+    }
+
+    // ---------- Realocar turma ----------
+    async function abrirRealocacao(idReserva) {
+      const reserva = reservasHoje.find((r) => r.id === idReserva);
+      if (!reserva) return;
+      reservaParaRealocar = reserva;
+      const salaAtual = salas.find((s) => s.id === reserva.sala);
+
+      document.getElementById('realocar-titulo').textContent = `Realocar ${reserva.disciplina}`;
+      document.getElementById('realocar-texto').innerHTML =
+        `${esc(reserva.sala)}: ${esc(textoDoProblema(salaAtual.problema).toLowerCase())}. A turma ${esc(reserva.turma)} tem aula hoje, `
+        + `<span class="sem-quebra">${reserva.inicio} – ${reserva.fim}</span>.`;
+
+      // Pede ao sistema as melhores salas com os mesmos recursos da sala original
+      const opcoes = document.getElementById('realocar-opcoes');
+      const confirmar = document.getElementById('confirmar-realocacao');
+      try {
+        const sugestoes = await buscarSugestoes({
+          data: reserva.data, inicio: reserva.inicio, fim: reserva.fim,
+          alunos: reserva.alunos, recursos: salaAtual.recursos,
+        });
+        opcoes.innerHTML = sugestoes.length
+          ? sugestoes.map((s, i) => `
+              <label class="alternativa">
+                <input class="radio" type="radio" name="nova-sala" value="${esc(s.sala.id)}" ${i === 0 ? 'checked' : ''}>
+                ${htmlSala(s.sala.id)}
+                <span class="alternativa-meta">${s.compatibilidade}% compatível · ${s.sala.capacidade} lugares</span>
+              </label>`).join('')
+          : '<p class="modal-texto">Nenhuma sala livre com esses recursos nesse horário.</p>';
+        confirmar.hidden = !sugestoes.length;
+        if (sugestoes.length) confirmar.textContent = `Mover para ${sugestoes[0].sala.id}`;
+      } catch (erro) {
+        opcoes.innerHTML = `<p class="modal-texto">${esc(erro.message)}</p>`;
+        confirmar.hidden = true;
+      }
+      abrirModal(modal);
+    }
+
+    async function confirmarRealocacao() {
+      const escolhida = modal.querySelector('input[name="nova-sala"]:checked');
+      if (!escolhida || !reservaParaRealocar) return;
+      try {
+        await alterarReserva(reservaParaRealocar.id, { sala: escolhida.value });
+        fecharModal(modal);
+        mostrarToast({
+          titulo: 'Turma realocada',
+          texto: `${reservaParaRealocar.disciplina} agora na ${escolhida.value} · a turma foi avisada`,
+        });
+        // A tela recarrega pelo evento reserva:alterada do Socket.IO
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível realocar', texto: erro.message, tipo: 'erro' });
+      }
+    }
+
+    // ---------- Desfazer a mudança feita pelo professor ----------
+    async function desfazerAlteracao(idReserva) {
+      const reserva = alteradasPorProfessor.find((r) => r.id === idReserva);
+      if (!reserva) return;
+      try {
+        await alterarReserva(reserva.id, { desfazer: true });
+        mostrarToast({
+          titulo: 'Alteração desfeita',
+          texto: `${reserva.disciplina} voltou para a ${reserva.salaAnterior} · a turma foi avisada`,
+        });
+        // A tela recarrega pelo evento reserva:alterada do Socket.IO
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível desfazer', texto: erro.message, tipo: 'erro' });
+      }
+    }
+
+    // ---------- Carrega tudo ----------
+    async function carregar() {
+      const { usuario } = await montarApp({ ativo: 'inicio', migalhas: ['Coordenação', 'Início'] });
+      try {
+        const hoje = agoraDemo();
+        const ontem = new Date(hoje);
+        ontem.setDate(ontem.getDate() - 1);
+
+        let reservasOntem, estatisticas, todasReservas;
+        [salas, reservasHoje, reservasOntem, estatisticas, todasReservas] = await Promise.all([
+          listarSalas(), listarReservas(textoDoDia(hoje)), listarReservas(textoDoDia(ontem)), buscarEstatisticas(),
+          listarReservas(),
+        ]);
+
+        // Aulas de hoje em diante que um professor mudou de sala
+        alteradasPorProfessor = todasReservas.filter((r) => r.status === 'ativa' && r.data >= textoDoDia(hoje)
+          && r.alteradoPor && r.alteradoPor.perfil === 'professor');
+
+        const { alertas, precisamAtencao } = montarAlertas();
+        mostrarTopo(usuario, precisamAtencao, reservasOntem, estatisticas);
+        preencherFiltro();
+        mostrarAgenda();
+        mostrarAlertas(alertas, precisamAtencao);
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível carregar', texto: 'O servidor está rodando?', tipo: 'erro' });
+      }
+    }
+
+    // ---------- Eventos da tela ----------
+    document.getElementById('filtro-bloco').addEventListener('change', mostrarAgenda);
+
+    document.getElementById('ver-tudo').addEventListener('click', () => {
+      mostrarTudo = !mostrarTudo;
+      mostrarAgenda();
+    });
+
+    // Botões "Realocar turma" e "Desfazer" (a lista é recriada a cada carga)
+    document.getElementById('lista-alertas').addEventListener('click', (evento) => {
+      const realocar = evento.target.closest('[data-realocar]');
+      if (realocar) abrirRealocacao(Number(realocar.dataset.realocar));
+      const desfazer = evento.target.closest('[data-desfazer]');
+      if (desfazer) {
+        desfazer.disabled = true;
+        desfazerAlteracao(Number(desfazer.dataset.desfazer));
+      }
+    });
+
+    // Trocar a sala escolhida muda o texto do botão: "Mover para A-105"
+    document.getElementById('realocar-opcoes').addEventListener('change', (evento) => {
+      document.getElementById('confirmar-realocacao').textContent = `Mover para ${evento.target.value}`;
+    });
+
+    document.getElementById('confirmar-realocacao').addEventListener('click', confirmarRealocacao);
+
+    // ---------- Tempo real ----------
+    ouvirTempoReal({
+      'sala:problema': (sala) => {
+        mostrarToast({ titulo: `Problema na ${sala.id}`, texto: textoDoProblema(sala.problema), tipo: 'erro' });
+        carregar();
+      },
+      'reserva:criada': carregar,
+      'reserva:alterada': ({ reserva, salaAnterior }) => {
+        // Professor mudou de sala sem aprovação: a coordenação fica sabendo na hora
+        if (reserva.alteradoPor && reserva.alteradoPor.perfil === 'professor' && reserva.salaAnterior) {
+          mostrarToast({
+            titulo: `${nomeCurto(reserva.alteradoPor.nome)} mudou de sala`,
+            texto: `${reserva.disciplina}: ${salaAnterior} → ${reserva.sala}`,
+          });
+        }
+        carregar();
+      },
+      'aviso:novo': carregar,
+    });
+
+    carregar();
+  </script>
+</body>
+</html>

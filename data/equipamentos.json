@@ -1,0 +1,9 @@
+{
+  "_aviso": "Equipamentos de EXEMPLO para empréstimo (Figma 27:2148). 'quantidade' é quantos estão disponíveis no início da demonstração.",
+  "equipamentos": [
+    { "id": "projetor-portatil", "nome": "Projetor portátil", "quantidade": 2 },
+    { "id": "extensao", "nome": "Extensão", "quantidade": 5 },
+    { "id": "caixa-de-som", "nome": "Caixa de som", "quantidade": 1 },
+    { "id": "notebook", "nome": "Notebook", "quantidade": 0 }
+  ]
+}

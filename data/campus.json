@@ -1,0 +1,13 @@
+{
+  "_aviso": "Cantina e monitorias de EXEMPLO (textos do Figma 27:1724). Não ficam no db.json porque não mudam durante a demonstração.",
+  "cantina": {
+    "bloco": "F",
+    "prato": "Frango grelhado",
+    "acompanhamento": "arroz e salada",
+    "fila": "tranquila"
+  },
+  "monitorias": [
+    { "disciplina": "Cálculo I", "quando": "Hoje 18:00", "sala": "C-205" },
+    { "disciplina": "Algoritmos", "quando": "seg 17:10", "sala": "B-202" }
+  ]
+}

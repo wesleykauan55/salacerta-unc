@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eventos · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+       <div class="mural" id="mural">
+        <h1 class="pagina-titulo">Eventos</h1>
+        <p class="pagina-sub" id="subtitulo">Campus Mafra</p>
+
+        <!-- Próximo evento em destaque -->
+        <section class="evento-destaque" id="destaque" aria-labelledby="destaque-titulo" hidden>
+          <div class="evento-mapa" id="destaque-mapa" aria-hidden="true">
+            <!-- SVG do mapa (assets/mapa-corredor.svg) entra aqui -->
+            <span class="losango evento-marcador" id="destaque-marcador"></span>
+          </div>
+          <p class="evento-etiqueta" id="destaque-quando"></p>
+          <h2><a id="destaque-titulo" href="eventos.html"></a></h2>
+          <p class="evento-destaque-local" id="destaque-local"></p>
+          <div class="evento-destaque-acoes">
+            <button class="btn btn-claro" type="button" id="inscrever">Inscrever-se</button>
+            <span class="evento-horas" id="destaque-horas">
+              <img src="assets/icones/premio-claro.svg" width="10" height="14" alt="">
+              <span></span>
+            </span>
+          </div>
+        </section>
+
+        <!-- Próximos eventos -->
+        <div class="mural-secao">
+          <h2>Próximos</h2>
+          <button type="button" id="ver-todos" hidden>Ver todos</button>
+        </div>
+        <ul class="eventos-lista" id="proximos"></ul>
+
+        <!-- Cantina e monitoria -->
+        <div class="mural-servicos">
+          <section class="card servico" aria-label="Cantina">
+            <span class="servico-icone servico-icone--cantina" aria-hidden="true"><img src="assets/icones/garfo.svg" alt=""></span>
+            <p class="servico-rotulo" id="cantina-local">Cantina</p>
+            <h3 id="cantina-prato"></h3>
+            <p id="cantina-acomp"></p>
+            <span class="selo selo--livre" id="cantina-fila" hidden></span>
+          </section>
+          <section class="card servico" aria-label="Monitoria">
+            <span class="servico-icone" aria-hidden="true"><img src="assets/icones/pessoas-azul.svg" alt=""></span>
+            <p class="servico-rotulo">Monitoria</p>
+            <h3 id="monitoria-disciplina"></h3>
+            <p id="monitoria-quando"></p>
+            <p class="servico-extra" id="monitoria-outra"></p>
+          </section>
+        </div>
+       </div>
+
+       <!-- Detalhe do evento (eventos.html?id=1) — Figma 27:1872 -->
+       <article class="evento-detalhe" id="detalhe" hidden>
+         <header class="detalhe-topo">
+           <div class="evento-mapa" id="detalhe-mapa" aria-hidden="true">
+             <span class="losango evento-marcador" id="detalhe-marcador"></span>
+           </div>
+           <a class="detalhe-voltar" href="eventos.html" aria-label="Voltar para o mural">
+             <img src="assets/icones/voltar-branco.svg" width="18" height="18" alt="">
+           </a>
+           <p class="evento-etiqueta" id="detalhe-tipo"></p>
+           <h1 id="detalhe-titulo"></h1>
+           <p class="detalhe-quando" id="detalhe-quando"></p>
+         </header>
+
+         <div class="detalhe-corpo">
+           <!-- Inscrito: faixa verde com "Cancelar". Senão: botão "Inscrever-se" -->
+           <div class="inscrito-faixa" id="detalhe-inscrito" hidden>
+             <span class="inscrito-check" aria-hidden="true"><img src="assets/icones/check-branco.svg" alt=""></span>
+             Você está inscrito
+             <button type="button" id="detalhe-cancelar">Cancelar</button>
+           </div>
+           <button class="btn btn-primario detalhe-inscrever" type="button" id="detalhe-inscrever" hidden>Inscrever-se</button>
+
+           <section class="card detalhe-info">
+             <div id="detalhe-bloco-palestrante">
+               <p class="detalhe-rotulo">Palestrante</p>
+               <p class="detalhe-palestrante" id="detalhe-palestrante"></p>
+             </div>
+             <div class="detalhe-vagas">
+               <p class="detalhe-rotulo">Vagas</p>
+               <strong id="detalhe-vagas"></strong>
+             </div>
+             <div class="barra-vagas" role="presentation"><span id="detalhe-barra"></span></div>
+             <p class="detalhe-horas">
+               <img src="assets/icones/premio-pequeno.svg" width="10" height="14" alt="">
+               <span id="detalhe-horas"></span>
+             </p>
+           </section>
+
+           <div class="detalhe-acoes">
+             <a class="btn btn-primario" id="detalhe-rota" href="mapa.html">
+               <span class="icone" aria-hidden="true"><img src="assets/icones/rota-branca.svg" alt=""></span>
+               <span id="detalhe-rota-texto">Ver rota</span>
+             </a>
+             <button class="btn btn-secundario" type="button" id="detalhe-agenda">
+               <span class="icone" aria-hidden="true"><img src="assets/icones/calendario-tinta.svg" alt=""></span>
+               Adicionar à agenda
+             </button>
+           </div>
+
+           <p class="detalhe-nota" id="detalhe-nota" hidden></p>
+         </div>
+       </article>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Mural de eventos: o próximo evento em destaque (com inscrição
+    // e horas complementares), os próximos, cantina e monitoria.
+    // ==========================================================
+
+    const PROXIMOS_INICIAIS = 2; // "Ver todos" mostra o resto
+
+    let usuario = null;
+    let eventos = [];
+    let mostrarTodos = false;
+
+    // Com ?id=1 a página mostra o detalhe do evento; sem ele, o mural
+    const idDoDetalhe = Number(new URLSearchParams(location.search).get('id')) || null;
+
+    // ---------- Textos de data ----------
+    // "HOJE · 19:00", "AMANHÃ · 19:00" ou "SEX, 4 DEZ · 19:00"
+    function quandoDoEvento(evento) {
+      return `${diaRelativo(evento.data)} · ${evento.data.slice(11, 16)}`.toUpperCase();
+    }
+
+    // Caixinha da data: { dia: "09", mes: "DEZ" }
+    function caixaDaData(evento) {
+      const data = paraData(evento.data);
+      const mes = data.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+      return { dia: String(data.getDate()).padStart(2, '0'), mes: mes.toUpperCase() };
+    }
+
+    // "Bloco E · 09 a 11/12" ou "Lab 3 · Bloco C · 14:00"
+    function localDoEvento(evento) {
+      const partes = [];
+      if (evento.sala !== `Bloco ${evento.bloco}`) partes.push(evento.sala);
+      partes.push(`Bloco ${evento.bloco}`);
+      if (evento.dataFim) {
+        partes.push(`${evento.data.slice(8, 10)} a ${evento.dataFim.slice(8, 10)}/${evento.dataFim.slice(5, 7)}`);
+      } else {
+        partes.push(evento.data.slice(11, 16));
+      }
+      return partes.join(' · ');
+    }
+
+    function vagasRestantes(evento) {
+      return Math.max(0, evento.vagas - evento.totalInscritos);
+    }
+
+    // ---------- Destaque ----------
+    // O mesmo mapa azul-noite vai no destaque do mural e no topo do detalhe
+    async function carregarMapas() {
+      const svg = await (await fetch('assets/mapa-corredor.svg')).text();
+      document.getElementById('destaque-mapa').insertAdjacentHTML('afterbegin', svg);
+      document.getElementById('detalhe-mapa').insertAdjacentHTML('afterbegin', svg);
+    }
+
+    function pintarBlocoNoMapa(idMapa, idMarcador, bloco) {
+      const letra = bloco.toLowerCase();
+      document.getElementById(idMapa).dataset.bloco = letra;
+      const marcador = document.getElementById(idMarcador);
+      marcador.className = `losango evento-marcador losango--${letra}`;
+      marcador.textContent = bloco;
+    }
+
+    function mostrarDestaque(evento) {
+      const card = document.getElementById('destaque');
+      card.hidden = !evento;
+      if (!evento) return;
+
+      pintarBlocoNoMapa('destaque-mapa', 'destaque-marcador', evento.bloco);
+
+      document.getElementById('destaque-quando').textContent = quandoDoEvento(evento);
+      const titulo = document.getElementById('destaque-titulo');
+      titulo.textContent = evento.titulo;
+      titulo.href = `eventos.html?id=${evento.id}`;
+      const restam = vagasRestantes(evento);
+      document.getElementById('destaque-local').textContent =
+        `${evento.sala} · Bloco ${evento.bloco} · ${restam === 1 ? 'resta 1 vaga' : `restam ${restam} vagas`}`;
+      document.querySelector('#destaque-horas span').textContent = `+${evento.horasComplementares}h complementares`;
+
+      // Botão: inscrever-se, ou mostra que já está inscrito / sem vagas
+      const botao = document.getElementById('inscrever');
+      const inscrito = evento.inscritos.includes(usuario.id);
+      botao.disabled = inscrito || restam === 0;
+      botao.textContent = inscrito ? 'Inscrito ✓' : restam === 0 ? 'Esgotado' : 'Inscrever-se';
+      botao.onclick = () => inscrever(evento);
+    }
+
+    async function inscrever(evento) {
+      try {
+        await inscreverNoEvento(evento.id, usuario.id);
+        mostrarToast({
+          titulo: 'Inscrição feita',
+          texto: `${evento.titulo} · +${evento.horasComplementares}h com o check-in no evento`,
+        });
+        await carregarTela();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível se inscrever', texto: erro.message, tipo: 'erro' });
+      }
+    }
+
+    // ---------- Próximos ----------
+    function mostrarProximos(lista) {
+      const visiveis = mostrarTodos ? lista : lista.slice(0, PROXIMOS_INICIAIS);
+      document.getElementById('ver-todos').hidden = mostrarTodos || lista.length <= PROXIMOS_INICIAIS;
+
+      document.getElementById('proximos').innerHTML = visiveis.length
+        ? visiveis.map((evento) => {
+          const data = caixaDaData(evento);
+          return `
+            <li>
+              <a class="card card--clicavel evento-item" href="eventos.html?id=${evento.id}">
+                <span class="evento-data"><strong>${data.dia}</strong><span>${data.mes}</span></span>
+                <div>
+                  <h3>${esc(evento.titulo)}</h3>
+                  <p class="evento-item-local">
+                    <span class="losango losango--${evento.bloco.toLowerCase()}" aria-hidden="true"></span>${esc(localDoEvento(evento))}
+                  </p>
+                </div>
+                <img src="assets/icones/chevron-direita.svg" alt="">
+              </a>
+            </li>`;
+        }).join('')
+        : '<li class="card evento-item"><p class="card-meta">Nenhum outro evento marcado.</p></li>';
+    }
+
+    document.getElementById('ver-todos').addEventListener('click', () => {
+      mostrarTodos = true;
+      carregarTela();
+    });
+
+    // ---------- Cantina e monitoria ----------
+    function mostrarCampus({ cantina, monitorias }) {
+      document.getElementById('cantina-local').textContent = `Cantina · Bloco ${cantina.bloco}`;
+      document.getElementById('cantina-prato').textContent = cantina.prato;
+      document.getElementById('cantina-acomp').textContent = cantina.acompanhamento;
+      const fila = document.getElementById('cantina-fila');
+      fila.hidden = !cantina.fila;
+      fila.textContent = `Fila ${cantina.fila}`;
+
+      const [primeira, segunda] = monitorias;
+      document.getElementById('monitoria-disciplina').textContent = primeira ? primeira.disciplina : 'Sem monitoria hoje';
+      document.getElementById('monitoria-quando').textContent = primeira ? `${primeira.quando} · ${primeira.sala}` : '';
+      document.getElementById('monitoria-outra').textContent = segunda ? `${segunda.disciplina} · ${segunda.quando}` : '';
+    }
+
+    // ---------- Detalhe do evento ----------
+    // "Sex, 4 dez · 19:00 – 21:00 · Auditório, Bloco A"
+    function quandoNoDetalhe(evento) {
+      const onde = evento.sala === `Bloco ${evento.bloco}` ? evento.sala : `${evento.sala}, Bloco ${evento.bloco}`;
+      if (evento.dataFim) {
+        return `${evento.data.slice(8, 10)} a ${evento.dataFim.slice(8, 10)}/${evento.dataFim.slice(5, 7)} · ${onde}`;
+      }
+      const horario = evento.fim ? `${evento.data.slice(11, 16)} – ${evento.fim}` : evento.data.slice(11, 16);
+      return `${diaRelativo(evento.data)} · ${horario} · ${onde}`;
+    }
+
+    // "o auditório", "o Lab 3", "o Bloco E"
+    function nomeDoLocal(evento) {
+      return evento.sala === 'Auditório' ? 'o auditório' : `o ${evento.sala}`;
+    }
+
+    async function mostrarDetalhe(evento) {
+      pintarBlocoNoMapa('detalhe-mapa', 'detalhe-marcador', evento.bloco);
+      document.title = `${evento.titulo} · SalaCerta UnC`;
+      document.getElementById('detalhe-tipo').textContent = (evento.tipo || 'Evento').toUpperCase();
+      document.getElementById('detalhe-titulo').textContent = evento.titulo;
+      document.getElementById('detalhe-quando').textContent = quandoNoDetalhe(evento);
+
+      // Inscrito → faixa verde com "Cancelar". Senão → botão "Inscrever-se"
+      const inscrito = evento.inscritos.includes(usuario.id);
+      const restam = vagasRestantes(evento);
+      document.getElementById('detalhe-inscrito').hidden = !inscrito;
+      const botao = document.getElementById('detalhe-inscrever');
+      botao.hidden = inscrito;
+      botao.disabled = restam === 0;
+      botao.textContent = restam === 0 ? 'Esgotado' : 'Inscrever-se';
+      botao.onclick = () => inscrever(evento);
+      document.getElementById('detalhe-cancelar').onclick = () => cancelar(evento);
+
+      // Palestrante, vagas e horas
+      document.getElementById('detalhe-bloco-palestrante').hidden = !evento.palestrante;
+      document.getElementById('detalhe-palestrante').textContent = evento.palestrante || '';
+      document.getElementById('detalhe-vagas').textContent = `${evento.totalInscritos} de ${evento.vagas}`;
+      document.getElementById('detalhe-barra').style.width = `${Math.min(100, (evento.totalInscritos / evento.vagas) * 100)}%`;
+      document.getElementById('detalhe-horas').textContent =
+        `+${evento.horasComplementares}h complementares com check-in pelo QR`;
+
+      // Rota: abre o mapa no bloco do evento
+      document.getElementById('detalhe-rota').href = `mapa.html?bloco=${evento.bloco}`;
+      document.getElementById('detalhe-rota-texto').textContent = `Ver rota até ${nomeDoLocal(evento)}`;
+      document.getElementById('detalhe-agenda').onclick = () => baixarConvite(evento);
+
+      // "O evento já reservou o auditório no sistema": só se a reserva existe de verdade
+      const reservasDoDia = await listarReservas(evento.data.slice(0, 10));
+      const reservou = reservasDoDia.some((r) => r.evento === evento.id && r.status === 'ativa');
+      const nota = document.getElementById('detalhe-nota');
+      nota.hidden = !reservou;
+      nota.textContent = `O evento já reservou ${nomeDoLocal(evento)} no sistema`;
+    }
+
+    async function cancelar(evento) {
+      try {
+        await cancelarInscricao(evento.id, usuario.id);
+        mostrarToast({ titulo: 'Inscrição cancelada', texto: evento.titulo });
+        await carregarTela();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível cancelar', texto: erro.message, tipo: 'erro' });
+      }
+    }
+
+    // "Adicionar à agenda": baixa um arquivo .ics, que abre no Google Agenda, Outlook ou celular
+    function baixarConvite(evento) {
+      const semSinais = (texto) => texto.replace(/[-:]/g, '');
+      const inicio = semSinais(evento.data) + '00';
+      const fim = evento.dataFim
+        ? semSinais(evento.dataFim) + 'T235900'
+        : semSinais(evento.data.slice(0, 11) + (evento.fim || evento.data.slice(11, 16))) + '00';
+      const linhas = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SalaCerta UnC//PT-BR',
+        'BEGIN:VEVENT',
+        `UID:evento-${evento.id}@salacerta`,
+        `DTSTART:${inicio}`,
+        `DTEND:${fim}`,
+        `SUMMARY:${evento.titulo}`,
+        `LOCATION:${evento.sala} · Bloco ${evento.bloco} · UnC Campus Mafra`,
+        'END:VEVENT', 'END:VCALENDAR',
+      ];
+      const arquivo = new Blob([linhas.join('\r\n')], { type: 'text/calendar' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(arquivo);
+      link.download = `evento-${evento.id}.ics`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    // ---------- Carrega ----------
+    async function carregarTela() {
+      const todos = await listarEventos();
+
+      if (idDoDetalhe) {
+        const evento = todos.find((e) => e.id === idDoDetalhe);
+        if (evento) {
+          document.body.classList.add('tela-detalhe');
+          document.getElementById('mural').hidden = true;
+          document.getElementById('detalhe').hidden = false;
+          await mostrarDetalhe(evento);
+          return;
+        }
+      }
+
+      // Mural: eventos que ainda não acabaram (os de vários dias valem até o último dia)
+      const hoje = paraData(textoDoDia(agoraDemo()));
+      eventos = todos.filter((e) => paraData(e.dataFim || e.data) >= hoje);
+      mostrarDestaque(eventos[0]);
+      mostrarProximos(eventos.slice(1));
+    }
+
+    async function iniciar() {
+      ({ usuario } = await montarApp({ ativo: 'eventos', migalhas: ['Campus Mafra', 'Eventos'] }));
+      const hoje = agoraDemo().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
+      document.getElementById('subtitulo').textContent = `${hoje[0].toUpperCase()}${hoje.slice(1)} · Campus Mafra`;
+
+      await carregarMapas();
+      try {
+        await Promise.all([carregarTela(), buscarCampus().then(mostrarCampus)]);
+      } catch (erro) {
+        document.getElementById('proximos').innerHTML =
+          '<li class="card evento-item"><p class="card-meta">Não foi possível falar com o servidor.</p></li>';
+      }
+    }
+
+    ouvirTempoReal({});
+    iniciar();
+  </script>
+</body>
+</html>

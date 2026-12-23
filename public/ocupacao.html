@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ocupação · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <div class="pagina-topo">
+          <div>
+            <h1 class="pagina-titulo">Ocupação</h1>
+            <p class="pagina-sub" id="subtitulo">todos os blocos</p>
+          </div>
+          <button class="btn btn-secundario" type="button" id="baixar-pdf">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+            Baixar relatório PDF
+          </button>
+        </div>
+
+        <!-- Números do mês -->
+        <dl class="card indicadores" aria-label="Números do mês">
+          <div class="indicador">
+            <dt>Ocupação média</dt>
+            <dd><span class="indicador-numero" id="media">–</span><span class="selo selo--mini selo--sem-ponto selo--livre" id="variacao" hidden></span></dd>
+          </div>
+          <div class="indicador">
+            <dt>Conflitos evitados</dt>
+            <dd><span class="indicador-numero" id="conflitos">–</span></dd>
+          </div>
+          <div class="indicador">
+            <dt>Salas fantasma liberadas</dt>
+            <dd><span class="indicador-numero" id="fantasmas">–</span></dd>
+          </div>
+          <div class="indicador">
+            <dt>Problemas reportados</dt>
+            <dd><span class="indicador-numero" id="problemas">–</span><span class="selo selo--mini selo--sem-ponto selo--em-breve" id="abertos" hidden></span></dd>
+          </div>
+        </dl>
+
+        <div class="ocupacao-layout">
+          <!-- Mapa de calor -->
+          <section class="card ocupacao-card" aria-labelledby="titulo-calor">
+            <h2 class="card-titulo" id="titulo-calor">Ocupação por dia e horário</h2>
+            <p class="card-meta">Quanto mais escuro, mais salas em uso</p>
+            <div class="calor-janela">
+              <div class="calor" id="calor" role="table" aria-label="Percentual de salas em uso por dia e horário"></div>
+            </div>
+            <p class="calor-legenda" aria-hidden="true">
+              <span>0%</span>
+              <i style="--forca: 6%"></i><i style="--forca: 30%"></i><i style="--forca: 55%"></i><i style="--forca: 80%"></i><i style="--forca: 100%"></i>
+              <span>100%</span>
+            </p>
+          </section>
+
+          <!-- Salas mais usadas + sugestão -->
+          <section class="card ocupacao-card ocupacao-ranking" aria-labelledby="titulo-ranking">
+            <h2 class="card-titulo" id="titulo-ranking">Salas mais usadas</h2>
+            <ol class="ranking" id="ranking"></ol>
+
+            <div class="sugestao-sistema" id="sugestao" hidden>
+              <h3><img src="assets/icones/faisca.svg" width="18" height="18" alt="">Sugestão do sistema</h3>
+              <p id="sugestao-texto"></p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Ocupação: números do último mês fechado, mapa de calor
+    // (dia × horário) e ranking das salas mais usadas.
+    // Os dados vêm de GET /api/ocupacao (data/ocupacao.json).
+    // ==========================================================
+
+    const USO_COM_TEXTO_BRANCO = 55;   // a partir daqui a célula é escura o bastante para texto branco
+
+    // "2026-11" → "Novembro de 2026"
+    function nomeDoMes(mes) {
+      const [ano, numero] = mes.split('-').map(Number);
+      const nome = new Date(ano, numero - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      return nome[0].toUpperCase() + nome.slice(1);
+    }
+
+    // ---------- Números ----------
+    function mostrarNumeros(dados) {
+      document.getElementById('subtitulo').textContent = `${nomeDoMes(dados.mes)} · todos os blocos`;
+      document.getElementById('media').textContent = `${dados.ocupacaoMedia}%`;
+      document.getElementById('conflitos').textContent = dados.conflitosEvitados;
+      document.getElementById('fantasmas').textContent = dados.fantasmasLiberadas;
+      document.getElementById('problemas').textContent = dados.problemasReportados;
+
+      const variacao = document.getElementById('variacao');
+      variacao.hidden = !dados.variacao;
+      variacao.textContent = `${dados.variacao > 0 ? '+' : ''}${dados.variacao} pts`;
+      variacao.classList.toggle('selo--livre', dados.variacao > 0);
+      variacao.classList.toggle('selo--ocupada', dados.variacao < 0);
+
+      const abertos = document.getElementById('abertos');
+      abertos.hidden = !dados.problemasAbertos;
+      abertos.textContent = dados.problemasAbertos === 1 ? '1 aberto' : `${dados.problemasAbertos} abertos`;
+    }
+
+    // ---------- Mapa de calor ----------
+    function htmlCelula(uso, dia, horario) {
+      if (uso === null) {
+        return `<span class="calor-celula calor-celula--vazia" role="cell" aria-label="${dia} ${horario}: sem aulas">—</span>`;
+      }
+      const escura = uso >= USO_COM_TEXTO_BRANCO ? 'calor-celula--escura' : '';
+      return `<span class="calor-celula ${escura}" role="cell" style="--uso: ${uso}"
+                    aria-label="${dia} ${horario}: ${uso}%">${uso}%</span>`;
+    }
+
+    function mostrarCalor(dados) {
+      const calor = document.getElementById('calor');
+      calor.style.setProperty('--colunas', dados.horarios.length);
+      // Primeira linha: um canto vazio e os horários
+      const cabecalho = '<span role="columnheader"></span>' + dados.horarios
+        .map((h) => `<span class="calor-horario" role="columnheader">${esc(h)}</span>`).join('');
+      const linhas = dados.dias.map((d) => `
+        <span class="calor-dia" role="rowheader">${esc(d.dia)}</span>
+        ${d.uso.map((uso, i) => htmlCelula(uso, d.nome, dados.horarios[i])).join('')}`).join('');
+      calor.innerHTML = cabecalho + linhas;
+    }
+
+    // ---------- Ranking ----------
+    function mostrarRanking(ranking) {
+      document.getElementById('ranking').innerHTML = ranking.map((r, i) => {
+        const bloco = r.sala[0].toLowerCase();
+        return `
+          <li class="ranking-item" style="--cor: var(--bloco-${bloco})">
+            <span class="ranking-posicao">${i + 1}</span>
+            <span class="losango losango--${bloco}" aria-hidden="true"></span>
+            <span class="ranking-sala">${esc(r.sala)}</span>
+            <span class="ranking-uso">${r.uso}%</span>
+            <span class="ranking-barra" aria-hidden="true"><span style="width: ${r.uso}%"></span></span>
+          </li>`;
+      }).join('');
+    }
+
+    // ---------- Sugestão do sistema ----------
+    // Procura o turno (manhã, tarde ou noite) de algum dia com menos uso.
+    const TURNOS = [
+      { nome: 'de manhã', ate: '12:00' },
+      { nome: 'à tarde', ate: '18:00' },
+      { nome: 'à noite', ate: '24:00' },
+    ];
+
+    function turnoDoHorario(horario) {
+      return TURNOS.find((t) => horario < t.ate);
+    }
+
+    function mostrarSugestao(dados) {
+      let menor = null;
+      for (const dia of dados.dias) {
+        for (const turno of TURNOS) {
+          const usos = dia.uso.filter((_, i) => turnoDoHorario(dados.horarios[i]) === turno);
+          if (!usos.length) continue;
+          const media = usos.reduce((soma, uso) => soma + (uso || 0), 0) / usos.length;
+          if (!menor || media < menor.media) menor = { dia, turno, media, vazio: usos.every((uso) => uso === null) };
+        }
+      }
+      if (!menor) return;
+
+      // "Sábado à tarde fica vazio: dá para abrir salas de estudo para alunos."
+      const situacao = menor.vazio ? 'fica vazio' : `tem só ${Math.round(menor.media)}% de uso`;
+      document.getElementById('sugestao-texto').textContent =
+        `${menor.dia.nome} ${menor.turno.nome} ${situacao}: dá para abrir salas de estudo para alunos.`;
+      document.getElementById('sugestao').hidden = false;
+    }
+
+    // ---------- Baixar relatório ----------
+    // Abre a impressão do navegador, que tem "Salvar como PDF" (o CSS de impressão esconde o menu)
+    document.getElementById('baixar-pdf').addEventListener('click', () => window.print());
+
+    // ---------- Início ----------
+    async function iniciar() {
+      await montarApp({ ativo: 'ocupacao', migalhas: ['Gestão', 'Ocupação'] });
+      try {
+        const mes = new URLSearchParams(location.search).get('mes');
+        const dados = await buscarOcupacao(mes);
+        mostrarNumeros(dados);
+        mostrarCalor(dados);
+        mostrarRanking(dados.ranking);
+        mostrarSugestao(dados);
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível carregar', texto: erro.message, tipo: 'erro' });
+      }
+    }
+
+    ouvirTempoReal({});
+    iniciar();
+  </script>
+</body>
+</html>

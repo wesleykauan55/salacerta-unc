@@ -1,0 +1,22 @@
+{
+  "_aviso": "Rotas de EXEMPLO do modo calouro (Figma 27:2350). Pontos em unidades do assets/mapa-campus.svg (597 × 643), saindo da portaria do Bloco A. Conferir no campus antes de usar de verdade: rampas, escadas e elevadores aqui são suposições.",
+  "portaria": "Entre pela portaria do Bloco A",
+  "blocos": {
+    "A": { "minutos": 1, "pontos": [[320, 54], [320, 75], [410, 75]],
+           "passos": ["O Bloco A fica logo depois da portaria"] },
+    "B": { "minutos": 1, "pontos": [[320, 54], [320, 128], [410, 128]],
+           "passos": ["Siga o corredor central até o Bloco B", "Bloco B à direita"] },
+    "C": { "minutos": 2, "pontos": [[320, 54], [320, 192], [410, 192]],
+           "passos": ["Siga o corredor central até o Bloco C", "Bloco C à direita"] },
+    "D": { "minutos": 2, "pontos": [[320, 54], [320, 252], [390, 252]],
+           "passos": ["Siga o corredor central até o Bloco D", "Bloco D à direita"] },
+    "E": { "minutos": 2, "pontos": [[320, 54], [320, 312], [450, 312]],
+           "passos": ["Siga o corredor central até o Bloco E", "Bloco E à direita"] },
+    "F": { "minutos": 3, "pontos": [[320, 54], [320, 412], [262, 412]],
+           "passos": ["Siga o corredor central até o fim", "Bloco F à esquerda"] },
+    "G": { "minutos": 3, "pontos": [[320, 54], [318, 412], [422, 412], [422, 532], [445, 532]],
+           "passos": ["Siga o corredor central até o fim",
+                      { "acessivel": "Rampa à direita até o Bloco G", "escadas": "Escada à direita até o Bloco G" }] }
+  },
+  "subir": { "acessivel": "Elevador até o {andar}", "escadas": "Escada até o {andar}" }
+}

@@ -1,0 +1,7 @@
+{
+  "_aviso": "Achados e perdidos de EXEMPLO (Figma 27:2274). O Figma mostra 'Hoje 10:40'; como o relógio da demonstração está em 07:05, o casaco foi encontrado às 06:40.",
+  "achados": [
+    { "id": 1, "objeto": "Casaco preto", "encontradoEm": "2026-12-02T06:40", "local": "na secretaria", "sala": "B-204" },
+    { "id": 2, "objeto": "Garrafa azul", "encontradoEm": "2026-12-01T21:10", "local": "na secretaria", "sala": "G-108" }
+  ]
+}

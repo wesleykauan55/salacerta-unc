@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sala · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <!-- Página aberta pelo QR code da porta: sala.html?id=B-204 -->
+  <div class="qr">
+    <header class="qr-topo" id="topo">
+      <div class="qr-coluna">
+        <div class="qr-barra">
+          <p class="qr-origem">
+            <img src="assets/botao-qr.svg" width="37" height="37" alt="">
+            Aberto pelo QR da porta
+          </p>
+          <!-- Volta para a tela inicial do perfil logado (some se ninguém entrou) -->
+          <a class="qr-voltar" id="voltar-inicio" href="index.html" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            Ir para o início
+          </a>
+        </div>
+
+        <div class="qr-sala">
+          <span class="losango" id="losango" aria-hidden="true"></span>
+          <div>
+            <h1 id="nome-sala">Sala</h1>
+            <p id="local-sala"></p>
+          </div>
+        </div>
+
+        <span class="selo" id="selo-sala" hidden></span>
+
+        <p class="label">Recursos</p>
+        <ul class="recursos-sala" id="recursos"></ul>
+      </div>
+    </header>
+
+    <main class="qr-coluna">
+      <h2 class="card-titulo qr-agenda-titulo">Agenda de hoje</h2>
+      <ol class="card qr-agenda" id="agenda"></ol>
+
+      <div class="qr-acoes">
+        <button class="btn btn-primario" type="button" id="checkin">
+          <span class="icone" aria-hidden="true"><img src="assets/icones/check-botao.svg" alt=""></span>
+          <span id="checkin-texto">Fazer check-in (professor)</span>
+        </button>
+        <button class="btn btn-secundario" type="button" id="reportar">
+          <span class="icone" aria-hidden="true"><img src="assets/icones/alerta-escuro.svg" alt=""></span>
+          Reportar problema na sala
+        </button>
+        <!-- Abre "Como foi a aula?" (avaliar.html) com a aula desta sala -->
+        <a class="btn btn-secundario" href="avaliar.html" id="avaliar" hidden>
+          <svg class="icone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>
+          </svg>
+          Avaliar a aula
+        </a>
+      </div>
+
+      <p class="qr-nota" id="nota" hidden>
+        <img src="assets/icones/chave-pequena.svg" alt="">
+        <span id="nota-texto"></span>
+      </p>
+    </main>
+  </div>
+
+  <!-- Modal: reportar problema (mesmo componente de modal do Design System) -->
+  <div class="modal-fundo" id="modal-problema" hidden>
+    <form class="modal" role="dialog" aria-modal="true" aria-labelledby="problema-titulo" id="form-problema" novalidate>
+      <div class="modal-corpo">
+        <span class="modal-icone" aria-hidden="true"><img src="assets/icones/chave-vermelha.svg" alt=""></span>
+        <button class="btn-icone modal-fechar" type="button" data-fechar aria-label="Fechar">
+          <img src="assets/icones/fechar.svg" width="10.5975" height="10.5975" alt="">
+        </button>
+
+        <h2 class="modal-titulo" id="problema-titulo">Reportar problema</h2>
+        <p class="modal-texto">A coordenação e a manutenção recebem o aviso na hora.</p>
+
+        <p class="label alternativas-titulo" id="problema-opcoes-titulo">O que não está funcionando?</p>
+        <fieldset class="alternativas" id="problema-opcoes" aria-labelledby="problema-opcoes-titulo"></fieldset>
+
+        <div class="form-campo">
+          <label class="campo-rotulo" for="problema-descricao">Descreva rapidamente</label>
+          <textarea class="campo campo-texto" id="problema-descricao" placeholder="Ex.: projetor não liga"></textarea>
+          <p class="campo-msg-erro" id="problema-erro" hidden></p>
+        </div>
+      </div>
+
+      <div class="modal-rodape">
+        <button class="btn btn-secundario" type="button" data-fechar>Cancelar</button>
+        <button class="btn btn-primario" type="submit">Enviar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // Botão "Ir para o início": leva cada perfil para a sua tela principal
+    (function () {
+      const INICIO = { aluno: 'aluno.html', professor: 'aluno.html', coordenador: 'coordenador.html' };
+      const perfil = lerPerfil();
+      const link = document.getElementById('voltar-inicio');
+      if (perfil && INICIO[perfil]) { link.href = INICIO[perfil]; link.hidden = false; }
+    })();
+  </script>
+  <script>
+    // ==========================================================
+    // Página da sala (QR): agenda do dia, check-in do professor
+    // e "Reportar problema", que avisa a coordenação na hora.
+    // ==========================================================
+
+    const idSala = new URLSearchParams(location.search).get('id') || 'B-204';
+    let sala = null;
+    let aulaDoCheckin = null;
+
+    const NOME_DO_RECURSO = {
+      projetor: 'Projetor',
+      ar: 'Ar-condicionado',
+      computadores: 'Computadores',
+      acessivel: 'Acessível',
+    };
+    // Toda sala tem Wi-Fi e quadro (Figma 27:1650)
+    const RECURSOS_DE_TODA_SALA = ['Wi-Fi', 'Quadro'];
+
+    const modal = document.getElementById('modal-problema');
+
+    function minutosAgora() {
+      const agora = agoraDemo();
+      return agora.getHours() * 60 + agora.getMinutes();
+    }
+
+    // ---------- Topo: sala, status e recursos ----------
+    function mostrarSala() {
+      document.title = `${sala.id} · SalaCerta UnC`;
+      const bloco = sala.bloco.toLowerCase();
+      document.getElementById('topo').style.setProperty('--cor-bloco', `var(--bloco-${bloco})`);
+
+      const losango = document.getElementById('losango');
+      losango.className = `losango losango--${bloco}`;
+      losango.textContent = sala.bloco;
+      document.getElementById('nome-sala').textContent = sala.id;
+      document.getElementById('local-sala').textContent =
+        `Bloco ${sala.bloco} · ${nomeDoAndar(sala.andar)} · ${sala.capacidade} lugares`;
+
+      // Sala em manutenção ou com problema reportado
+      const selo = document.getElementById('selo-sala');
+      selo.hidden = !(sala.manutencao || sala.problema);
+      selo.className = 'selo selo--em-breve';
+      selo.textContent = 'Em manutenção';
+
+      // Recursos: o que está com problema aparece em vermelho com um X
+      const recursoComProblema = sala.problema && sala.problema.recurso;
+      const chips = sala.recursos.map((r) => r === recursoComProblema
+        ? `<li class="recurso-chip recurso-chip--fora"><img src="assets/icones/x-vermelho.svg" alt="">${NOME_DO_RECURSO[r]}<span class="sr-only"> (com problema)</span></li>`
+        : `<li class="recurso-chip">${NOME_DO_RECURSO[r] || esc(r)}</li>`);
+      if (sala.acessivel) chips.push(`<li class="recurso-chip">${NOME_DO_RECURSO.acessivel}</li>`);
+      chips.push(...RECURSOS_DE_TODA_SALA.map((r) => `<li class="recurso-chip">${r}</li>`));
+      document.getElementById('recursos').innerHTML = chips.join('');
+
+      // Nota no pé: "Projetor reportado às 06:52 · manutenção avisada"
+      const nota = document.getElementById('nota');
+      nota.hidden = !sala.problema;
+      if (sala.problema) {
+        const p = sala.problema;
+        document.getElementById('nota-texto').textContent = p.reportadoEm
+          ? `${NOME_DO_RECURSO[p.recurso] || p.descricao} reportado às ${p.reportadoEm.slice(11, 16)} · manutenção avisada`
+          : `${textoDoProblema(p)} · ${p.detalhe || 'manutenção avisada'}`;
+      }
+    }
+
+    // ---------- Agenda de hoje ----------
+    function mostrarAgenda() {
+      const lista = document.getElementById('agenda');
+      if (!sala.agenda.length) {
+        lista.innerHTML = '<li class="qr-aula"><span style="grid-column: 1 / -1">Nenhuma aula nesta sala hoje.</span></li>';
+        return;
+      }
+      lista.innerHTML = sala.agenda.map((r) => {
+        const saiu = r.sala !== sala.id;            // foi realocada para outra sala
+        const cancelada = r.status === 'cancelada';
+        const detalhe = saiu ? `Realocada para ${r.sala}` : cancelada ? 'Cancelada' : r.professor;
+        return `
+          <li class="qr-aula ${saiu || cancelada ? 'qr-aula--saiu' : ''}">
+            <span class="qr-aula-hora">${r.inicio}</span>
+            <div><strong>${esc(r.disciplina)}</strong><span>${esc(detalhe)}</span></div>
+          </li>`;
+      }).join('');
+    }
+
+    // ---------- Check-in ----------
+    // A aula do check-in é a próxima desta sala que ainda não terminou
+    function mostrarCheckin() {
+      const agora = minutosAgora();
+      aulaDoCheckin = sala.agenda.find((r) => r.sala === sala.id && r.status === 'ativa' && emMinutos(r.fim) > agora);
+
+      const botao = document.getElementById('checkin');
+      const texto = document.getElementById('checkin-texto');
+      if (!aulaDoCheckin) {
+        botao.disabled = true;
+        texto.textContent = 'Nenhuma aula para check-in hoje';
+      } else if (aulaDoCheckin.checkin) {
+        botao.disabled = true;
+        texto.textContent = `Check-in feito · ${aulaDoCheckin.disciplina}`;
+      } else {
+        botao.disabled = false;
+        texto.textContent = 'Fazer check-in (professor)';
+      }
+    }
+
+    // ---------- Avaliar a aula ----------
+    // A última aula desta sala que já começou; se nenhuma começou, a primeira do dia
+    function mostrarAvaliar() {
+      const agora = minutosAgora();
+      const aulas = sala.agenda.filter((r) => r.sala === sala.id && r.status === 'ativa');
+      const comecaram = aulas.filter((r) => emMinutos(r.inicio) <= agora);
+      const aula = comecaram.at(-1) || aulas[0];
+
+      const link = document.getElementById('avaliar');
+      link.hidden = !aula;
+      if (aula) link.href = `avaliar.html?reserva=${aula.id}`;
+    }
+
+    document.getElementById('checkin').addEventListener('click', async () => {
+      if (!aulaDoCheckin) return;
+      try {
+        await fazerCheckin(aulaDoCheckin.id);
+        mostrarToast({ titulo: 'Check-in feito', texto: `${aulaDoCheckin.disciplina} · ${aulaDoCheckin.inicio} na ${sala.id}` });
+        carregar();
+      } catch (erro) {
+        mostrarToast({ titulo: 'Não foi possível fazer o check-in', texto: erro.message, tipo: 'erro' });
+      }
+    });
+
+    // ---------- Reportar problema ----------
+    document.getElementById('reportar').addEventListener('click', () => {
+      document.getElementById('problema-titulo').textContent = `Reportar problema na ${sala.id}`;
+      const opcoes = sala.recursos.map((r) => ({ valor: r, texto: NOME_DO_RECURSO[r] || r }));
+      opcoes.push({ valor: '', texto: 'Outro problema' });
+      document.getElementById('problema-opcoes').innerHTML = opcoes.map((o, i) => `
+        <label class="alternativa">
+          <input class="radio" type="radio" name="recurso" value="${o.valor}" ${i === 0 ? 'checked' : ''}>
+          <span>${esc(o.texto)}</span>
+        </label>`).join('');
+      document.getElementById('problema-descricao').value = '';
+      document.getElementById('problema-erro').hidden = true;
+      abrirModal(modal);
+    });
+
+    document.getElementById('form-problema').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const recurso = modal.querySelector('input[name="recurso"]:checked').value;
+      const campo = document.getElementById('problema-descricao');
+      const erro = document.getElementById('problema-erro');
+
+      // Sem descrição, usa o nome do recurso: "Projetor com defeito"
+      const descricao = campo.value.trim() || (recurso ? `${NOME_DO_RECURSO[recurso]} com defeito` : '');
+      if (!descricao) {
+        erro.textContent = 'Descreva o problema';
+        erro.hidden = false;
+        campo.setAttribute('aria-invalid', 'true');
+        campo.focus();
+        return;
+      }
+      campo.removeAttribute('aria-invalid');
+
+      try {
+        await reportarProblema(sala.id, { recurso: recurso || null, descricao });
+        fecharModal(modal);
+        mostrarToast({ titulo: 'Problema reportado', texto: 'A coordenação já recebeu o alerta.' });
+        carregar();
+      } catch (e) {
+        erro.textContent = e.message;
+        erro.hidden = false;
+      }
+    });
+
+    // ---------- Carrega ----------
+    async function carregar() {
+      try {
+        AGORA_DEMO = (await buscarDemo()).agora;
+        sala = await buscarSala(idSala);
+        mostrarSala();
+        mostrarAgenda();
+        mostrarCheckin();
+        mostrarAvaliar();
+      } catch (erro) {
+        document.getElementById('nome-sala').textContent = idSala;
+        document.getElementById('local-sala').textContent = erro.status === 404 ? 'Sala não encontrada' : 'Não foi possível falar com o servidor';
+      }
+    }
+
+    // Outro aparelho mudou algo nesta sala → atualiza
+    ouvirTempoReal({
+      'sala:problema': (s) => { if (s.id === idSala) carregar(); },
+      'reserva:alterada': carregar,
+      'reserva:criada': carregar,
+    });
+
+    carregar();
+  </script>
+</body>
+</html>

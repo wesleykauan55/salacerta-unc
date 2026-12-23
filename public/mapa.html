@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa do campus · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+  <div class="app">
+    <!-- Menu, cabeçalho e barra inferior são montados pelo js/ui.js -->
+    <aside class="menu-lateral" id="menu-lateral"></aside>
+
+    <div class="principal">
+      <header class="cabecalho" id="cabecalho"></header>
+
+      <main class="conteudo">
+        <div class="pagina-topo">
+          <div>
+            <h1 class="pagina-titulo">Mapa do campus</h1>
+            <p class="pagina-sub" id="subtitulo">Selecione um bloco para ver as salas</p>
+          </div>
+          <!-- Rota da portaria até a sala da próxima aula (calouro.html) -->
+          <a class="btn btn-secundario" href="calouro.html">
+            <span class="icone" aria-hidden="true"><img src="assets/icones/rota.svg" alt=""></span>
+            Modo calouro
+          </a>
+        </div>
+
+        <!-- Filtros das salas do bloco -->
+        <div class="segmentos" role="group" aria-label="Filtrar salas" id="filtros">
+          <button class="segmento" type="button" data-filtro="todas" aria-pressed="true">Todas</button>
+          <button class="segmento" type="button" data-filtro="livres" aria-pressed="false">Livres agora</button>
+          <button class="segmento" type="button" data-filtro="projetor" aria-pressed="false">Com projetor</button>
+          <button class="segmento" type="button" data-filtro="laboratorios" aria-pressed="false">Laboratórios</button>
+          <button class="segmento" type="button" data-filtro="acessiveis" aria-pressed="false">Acessíveis</button>
+        </div>
+
+        <div class="mapa-layout">
+          <!-- Mapa do campus -->
+          <section class="card mapa-card" aria-label="Mapa do campus">
+            <div class="mapa-zoom">
+              <button class="btn-icone" type="button" id="zoom-mais" aria-label="Aproximar">
+                <img src="assets/icones/zoom-mais.svg" alt="">
+              </button>
+              <button class="btn-icone" type="button" id="zoom-menos" aria-label="Afastar" disabled>
+                <img src="assets/icones/zoom-menos.svg" alt="">
+              </button>
+            </div>
+
+            <div class="mapa-janela" id="janela">
+              <!-- o SVG do mapa (assets/mapa-campus.svg) e os marcadores entram aqui -->
+              <div class="mapa-desenho" id="desenho"></div>
+            </div>
+
+            <ul class="mapa-legenda" aria-label="Legenda">
+              <li><i class="status status--livre"></i>Livre</li>
+              <li><i class="status status--em-breve"></i>Em breve</li>
+              <li><i class="status status--ocupada"></i>Ocupada</li>
+              <li><i class="status status--manutencao"></i>Manutenção</li>
+            </ul>
+          </section>
+
+          <!-- Salas do bloco selecionado -->
+          <section class="card bloco-painel" aria-live="polite">
+            <div class="bloco-painel-topo">
+              <span class="losango" id="painel-losango" aria-hidden="true"></span>
+              <div>
+                <h2 id="painel-titulo">Bloco</h2>
+                <p id="painel-info"></p>
+              </div>
+            </div>
+
+            <ul class="salas-do-bloco" id="salas"></ul>
+            <p class="salas-vazio" id="salas-vazio" hidden></p>
+
+            <a class="btn btn-primario" id="reservar" href="reserva.html" hidden></a>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Mapa do campus: status de cada bloco agora e as salas do
+    // bloco selecionado. Clique no losango (ou no prédio) para trocar.
+    // ==========================================================
+
+    const BLOCOS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const ZOOMS = [1, 1.5, 2];
+
+    // O bloco vem do endereço (mapa.html?bloco=B); sem ele, o G, como no Figma
+    let blocoSelecionado = (new URLSearchParams(location.search).get('bloco') || 'G').toUpperCase();
+    if (!BLOCOS.includes(blocoSelecionado)) blocoSelecionado = 'G';
+
+    let usuario = null;
+    let salas = [];
+    let reservasHoje = [];
+    let filtro = 'todas';
+    let nivelZoom = 0;
+
+    // ---------- Status de uma sala agora ----------
+    // Usa a mesma regra da agenda da coordenação (statusNaAgenda, no ui.js)
+    // com a próxima aula da sala que ainda não terminou.
+    function statusDaSala(sala) {
+      if (sala.manutencao || sala.problema) {
+        return {
+          classe: 'manutencao', texto: 'Manutenção',
+          detalhe: textoDoProblema(sala.problema) || 'Em manutenção',
+          quando: (sala.problema && sala.problema.detalhe) || '',
+        };
+      }
+
+      const agora = minutosDeAgora();
+      const proxima = reservasHoje
+        .filter((r) => r.sala === sala.id && r.status === 'ativa' && emMinutos(r.fim) > agora)
+        .sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+
+      if (!proxima) return { classe: 'livre', texto: 'Livre', detalhe: 'Sem aula agora', quando: '' };
+
+      const status = statusNaAgenda(proxima);
+      const aula = `${proxima.disciplina} · ${proxima.turma}`;
+      if (status.classe === 'ocupada') return { ...status, detalhe: aula, quando: `até ${proxima.fim}` };
+      if (status.classe === 'em-breve') return { ...status, detalhe: aula, quando: `às ${proxima.inicio}` };
+      return { ...status, detalhe: 'Sem aula agora', quando: `até ${proxima.inicio}` };
+    }
+
+    // ---------- Status de um bloco ----------
+    // O status que mais aparece entre as salas do bloco.
+    // Empate: vale o mais "grave" (ocupada > em breve > manutenção > livre).
+    const ORDEM_DOS_STATUS = ['ocupada', 'em-breve', 'manutencao', 'livre'];
+
+    function statusDoBloco(letra) {
+      const doBloco = salas.filter((s) => s.bloco === letra);
+      if (!doBloco.length) return null;
+      const contagem = {};
+      doBloco.forEach((s) => {
+        const classe = statusDaSala(s).classe;
+        contagem[classe] = (contagem[classe] || 0) + 1;
+      });
+      return ORDEM_DOS_STATUS.reduce((melhor, classe) =>
+        (contagem[classe] || 0) > (contagem[melhor] || 0) ? classe : melhor);
+    }
+
+    const TEXTO_DO_STATUS = { livre: 'Livre', 'em-breve': 'Em breve', ocupada: 'Ocupada', manutencao: 'Manutenção' };
+
+    // ---------- Mapa ----------
+    async function carregarMapa() {
+      const desenho = document.getElementById('desenho');
+      const resposta = await fetch('assets/mapa-campus.svg');
+      desenho.innerHTML = await resposta.text();
+
+      // Clicar num prédio de bloco também seleciona o bloco
+      desenho.querySelector('svg').addEventListener('click', (evento) => {
+        const area = evento.target.closest('[data-area^="bloco-"]');
+        if (area) selecionarBloco(area.dataset.area.slice(-1).toUpperCase());
+      });
+    }
+
+    function mostrarMarcadores() {
+      const desenho = document.getElementById('desenho');
+      desenho.querySelectorAll('.mapa-marcador').forEach((m) => m.remove());
+      BLOCOS.forEach((letra) => {
+        const status = statusDoBloco(letra);
+        const marcador = document.createElement('button');
+        marcador.type = 'button';
+        marcador.className = `losango mapa-marcador losango--${letra.toLowerCase()}`;
+        marcador.setAttribute('aria-pressed', letra === blocoSelecionado);
+        marcador.setAttribute('aria-label', `Bloco ${letra}${status ? ': ' + TEXTO_DO_STATUS[status] : ''}`);
+        marcador.innerHTML = letra + (status ? `<i class="status status--${status}"></i>` : '');
+        marcador.addEventListener('click', () => selecionarBloco(letra));
+        desenho.appendChild(marcador);
+      });
+    }
+
+    function selecionarBloco(letra) {
+      blocoSelecionado = letra;
+      history.replaceState(null, '', `?bloco=${letra}`);
+      mostrarMarcadores();
+      mostrarPainel();
+    }
+
+    // ---------- Zoom ----------
+    function aplicarZoom() {
+      const escala = ZOOMS[nivelZoom];
+      document.getElementById('desenho').style.transform = escala === 1 ? '' : `scale(${escala})`;
+      document.getElementById('zoom-mais').disabled = nivelZoom === ZOOMS.length - 1;
+      document.getElementById('zoom-menos').disabled = nivelZoom === 0;
+    }
+    document.getElementById('zoom-mais').addEventListener('click', () => { nivelZoom++; aplicarZoom(); });
+    document.getElementById('zoom-menos').addEventListener('click', () => { nivelZoom--; aplicarZoom(); });
+
+    // ---------- Filtros ----------
+    const FILTROS = {
+      todas: () => true,
+      livres: (sala) => statusDaSala(sala).classe === 'livre',
+      projetor: (sala) => sala.recursos.includes('projetor'),
+      laboratorios: (sala) => sala.tipo === 'Laboratório',
+      acessiveis: (sala) => sala.acessivel,
+    };
+
+    document.getElementById('filtros').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-filtro]');
+      if (!botao) return;
+      filtro = botao.dataset.filtro;
+      document.querySelectorAll('#filtros .segmento').forEach((b) => b.setAttribute('aria-pressed', b === botao));
+      mostrarPainel();
+    });
+
+    // ---------- Painel do bloco ----------
+    function mostrarPainel() {
+      const letra = blocoSelecionado;
+      const doBloco = salas.filter((s) => s.bloco === letra).sort((a, b) => a.id.localeCompare(b.id));
+      const comStatus = doBloco.map((sala) => ({ sala, status: statusDaSala(sala) }));
+
+      // Topo: "Térreo · 4 salas · 2 ocupadas"
+      const losango = document.getElementById('painel-losango');
+      losango.className = `losango losango--${letra.toLowerCase()}`;
+      losango.textContent = letra;
+      document.getElementById('painel-titulo').textContent = `Bloco ${letra}`;
+      const ocupadas = comStatus.filter((s) => s.status.classe === 'ocupada').length;
+      const andares = doBloco.length ? textoDosAndares(doBloco) : '';
+      document.getElementById('painel-info').textContent = doBloco.length
+        ? `${andares[0].toUpperCase() + andares.slice(1)} · ${doBloco.length} ${doBloco.length === 1 ? 'sala' : 'salas'} · ${ocupadas} ${ocupadas === 1 ? 'ocupada' : 'ocupadas'}`
+        : 'Nenhuma sala cadastrada';
+
+      // Lista filtrada. A primeira sala livre fica em destaque (é a do botão "Reservar")
+      const visiveis = comStatus.filter((s) => FILTROS[filtro](s.sala));
+      const livre = visiveis.find((s) => s.status.classe === 'livre');
+
+      document.getElementById('salas').innerHTML = visiveis.map(({ sala, status }) => `
+        <li>
+          <a class="sala-item ${livre && sala === livre.sala ? 'sala-item--destaque' : ''}" href="sala.html?id=${encodeURIComponent(sala.id)}">
+            <strong>${esc(sala.id)}</strong>
+            <span class="selo selo--mini selo--${status.classe}">${status.texto}</span>
+            <span class="sala-item-detalhe">${esc(status.detalhe)}</span>
+            <span class="sala-item-quando">${esc(status.quando)}</span>
+          </a>
+        </li>`).join('');
+
+      const vazio = document.getElementById('salas-vazio');
+      vazio.hidden = visiveis.length > 0;
+      vazio.textContent = doBloco.length ? 'Nenhuma sala deste bloco com esse filtro.' : '';
+
+      // "Reservar G-112 agora": só a coordenação reserva (regra dos perfis)
+      const reservar = document.getElementById('reservar');
+      reservar.hidden = !(livre && usuario && usuario.perfil === 'coordenador');
+      if (livre) reservar.textContent = `Reservar ${livre.sala.id} agora`;
+    }
+
+    function mostrarSubtitulo() {
+      const hora = agoraDemo().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('subtitulo').textContent = `Agora · ${hora} · selecione um bloco para ver as salas`;
+    }
+
+    // ---------- Carrega ----------
+    async function carregarDados() {
+      [salas, reservasHoje] = await Promise.all([listarSalas(), listarReservas(textoDoDia(agoraDemo()))]);
+      mostrarSubtitulo();
+      mostrarMarcadores();
+      mostrarPainel();
+    }
+
+    async function iniciar() {
+      ({ usuario } = await montarApp({ ativo: 'mapa', migalhas: ['Campus Mafra', 'Mapa'] }));
+      await carregarMapa();
+      try {
+        await carregarDados();
+      } catch (erro) {
+        document.getElementById('painel-info').textContent = 'Não foi possível falar com o servidor';
+      }
+    }
+
+    // Outro aparelho mudou uma reserva ou reportou problema → status atualiza
+    ouvirTempoReal({
+      'reserva:criada': carregarDados,
+      'reserva:alterada': carregarDados,
+      'sala:problema': carregarDados,
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>

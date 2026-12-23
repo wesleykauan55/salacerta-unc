@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel do corredor · SalaCerta UnC</title>
+  <link rel="icon" href="assets/logo-marca.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="tv-corpo">
+
+  <!-- Painel da TV do corredor: corredor.html?bloco=B -->
+  <div class="tv" id="tv">
+    <aside class="tv-lado" id="lado">
+      <div class="tv-bloco">
+        <span class="losango" id="losango" aria-hidden="true"></span>
+        <div>
+          <h1 id="nome-bloco">Bloco</h1>
+          <p id="info-bloco"></p>
+        </div>
+      </div>
+
+      <div class="tv-mapa" id="mapa">
+        <!-- o SVG do mapa entra aqui (assets/mapa-corredor.svg) -->
+        <div class="tv-aqui" id="aqui">
+          <span class="losango" id="aqui-losango"></span>
+          <span class="tv-aqui-ponto"></span>
+          <span class="tv-aqui-texto">Você está aqui</span>
+        </div>
+      </div>
+
+      <footer class="tv-rodape">
+        <img src="assets/marca-corredor.svg" width="34" height="34" alt="">
+        <strong>salacerta</strong>
+        <span>Escaneie o QR da porta para ver a agenda</span>
+      </footer>
+    </aside>
+
+    <main class="tv-agenda">
+      <div class="tv-agenda-topo">
+        <div>
+          <p class="tv-rotulo">SALAS DE HOJE</p>
+          <h2 id="titulo-agenda">Agenda do Bloco</h2>
+        </div>
+        <p class="tv-relogio">
+          <strong id="hora"></strong>
+          <span id="data"></span>
+        </p>
+      </div>
+
+      <ol class="tv-linhas" id="linhas"></ol>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // ==========================================================
+    // Painel do corredor (TV): agenda de hoje das salas de um bloco.
+    // Quando a coordenação realoca uma turma, a linha vira "Realocada"
+    // na hora (Socket.IO).
+    // ==========================================================
+
+    const bloco = (new URLSearchParams(location.search).get('bloco') || 'B').toUpperCase();
+    const MAXIMO_DE_LINHAS = 6; // é o que cabe na TV
+
+    // ---------- Escala: a tela é desenhada em 1920×1080 ----------
+    function ajustarEscala() {
+      const escala = Math.min(innerWidth / 1920, innerHeight / 1080);
+      document.getElementById('tv').style.transform = `scale(${escala})`;
+    }
+    addEventListener('resize', ajustarEscala);
+    ajustarEscala();
+
+    // ---------- Topo esquerdo: bloco, andar e nº de salas ----------
+    function mostrarBloco(salasDoBloco) {
+      const letra = bloco.toLowerCase();
+      document.title = `Bloco ${bloco} · Painel do corredor`;
+      document.getElementById('lado').style.setProperty('--cor-bloco', `var(--bloco-${letra})`);
+      document.getElementById('losango').className = `losango losango--${letra}`;
+      document.getElementById('losango').textContent = bloco;
+      document.getElementById('nome-bloco').textContent = `Bloco ${bloco}`;
+      document.getElementById('titulo-agenda').textContent = `Agenda do Bloco ${bloco}`;
+
+      // "2º andar · 5 salas" (ou "térreo ao 2º andar" se tiver mais de um)
+      const quantas = salasDoBloco.length === 1 ? '1 sala' : `${salasDoBloco.length} salas`;
+      document.getElementById('info-bloco').textContent =
+        salasDoBloco.length ? `${textoDosAndares(salasDoBloco)} · ${quantas}` : 'Nenhuma sala cadastrada';
+
+      // Marcador "Você está aqui" no mapa
+      document.getElementById('aqui').dataset.bloco = letra;
+      document.getElementById('aqui-losango').textContent = bloco;
+    }
+
+    // ---------- Mapa: SVG dentro da página para pintar o bloco pelo CSS ----------
+    async function carregarMapa() {
+      const mapa = document.getElementById('mapa');
+      const resposta = await fetch('assets/mapa-corredor.svg');
+      mapa.insertAdjacentHTML('afterbegin', await resposta.text());
+      mapa.dataset.bloco = bloco.toLowerCase();
+    }
+
+    // ---------- Relógio (horário da demonstração) ----------
+    function mostrarRelogio() {
+      const agora = agoraDemo();
+      document.getElementById('hora').textContent =
+        agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('data').textContent = agora
+        .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+        .replace('-feira', '');                               // "quarta, 2 de dezembro"
+    }
+
+    // ---------- Agenda ----------
+    // Aulas de hoje nas salas do bloco. Uma turma que saiu daqui
+    // (salaAnterior) continua na lista, marcada como "Realocada".
+    function montarLinhas(reservas) {
+      const doBloco = (idSala) => idSala && idSala.startsWith(`${bloco}-`);
+      const agora = agoraDemo();
+      const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+
+      return reservas
+        .filter((r) => doBloco(r.sala) || doBloco(r.salaAnterior))
+        .filter((r) => emMinutos(r.fim) > minutosAgora)       // aula que já acabou sai da TV
+        .map((r) => {
+          const saiu = !doBloco(r.sala);                       // foi para outro bloco
+          return {
+            sala: saiu ? r.salaAnterior : r.sala,
+            disciplina: r.disciplina,
+            detalhe: saiu ? `${r.turma} · mudou para ${r.sala}` : `${r.turma} · ${r.professor}`,
+            inicio: r.inicio,
+            status: saiu ? { texto: 'Realocada', classe: 'realocada' } : statusNaAgenda(r),
+          };
+        })
+        .sort((a, b) => a.sala.localeCompare(b.sala) || a.inicio.localeCompare(b.inicio))
+        .slice(0, MAXIMO_DE_LINHAS);
+    }
+
+    function mostrarAgenda(linhas) {
+      const lista = document.getElementById('linhas');
+      if (!linhas.length) {
+        lista.innerHTML = `<li class="tv-vazio">Nenhuma aula no Bloco ${esc(bloco)} pelo resto do dia.</li>`;
+        return;
+      }
+      lista.innerHTML = linhas.map((l) => `
+        <li class="tv-linha ${l.status.classe === 'realocada' ? 'tv-linha--realocada' : ''}">
+          <span class="tv-sala">${esc(l.sala)}</span>
+          <div>
+            <h3>${esc(l.disciplina)}</h3>
+            <p>${esc(l.detalhe)}</p>
+          </div>
+          <span class="tv-hora">${l.inicio}</span>
+          <span class="tv-status tv-status--${l.status.classe}">${l.status.texto}</span>
+        </li>`).join('');
+    }
+
+    // ---------- Carrega ----------
+    async function carregar() {
+      try {
+        AGORA_DEMO = (await buscarDemo()).agora;
+        const [salas, reservas] = await Promise.all([
+          listarSalas(),
+          listarReservas(textoDoDia(agoraDemo())),
+        ]);
+        mostrarBloco(salas.filter((s) => s.bloco === bloco));
+        mostrarRelogio();
+        mostrarAgenda(montarLinhas(reservas));
+      } catch (erro) {
+        document.getElementById('linhas').innerHTML =
+          '<li class="tv-vazio">Não foi possível falar com o servidor.</li>';
+      }
+    }
+
+    // Coordenação mudou uma reserva → a TV atualiza sozinha
+    ouvirTempoReal({
+      'reserva:alterada': carregar,
+      'reserva:criada': carregar,
+    });
+
+    carregarMapa();
+    carregar();
+  </script>
+</body>
+</html>
