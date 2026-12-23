@@ -230,3 +230,11 @@ professor avisa a turma · salas de estudo e empréstimo de equipamentos · aval
 4. `aluno.html` e `coordenador.html` consumindo a API, com Socket.IO e toasts.
 5. `sala.html` (QR), `corredor.html`, `mapa.html`.
 6. Demais telas de celular, `ocupacao.html` e o botão "Restaurar demonstração".
+
+## GitHub Pages (modo estático)
+
+- `.github/workflows/pages.yml` publica `public/` + cópia de `server/` e `data/` (em `servidor/`).
+- `public/js/modo-estatico.js` roda as rotas de `server/rotas/` no navegador quando não há servidor
+  (no github.io, com `?estatico` ou se `/api` falhar). `fs` do db.json → localStorage; Socket.IO → BroadcastChannel.
+- Ao criar rotas novas: registre o prefixo também em `MONTAGENS` dentro de `modo-estatico.js`.
+  Use só `express.Router` com get/post/patch/delete, `req.params/query/body`, `res.status().json()`.

@@ -6,11 +6,21 @@
 // Faz uma requisição à API e devolve o JSON.
 // Se o servidor responder com erro, lança um Error com a mensagem em português.
 async function chamarApi(caminho, opcoes = {}) {
-  const resposta = await fetch('/api' + caminho, {
-    headers: { 'Content-Type': 'application/json' },
-    ...opcoes,
-  });
-  const dados = await resposta.json();
+  // No GitHub Pages não existe servidor: a "API" roda no navegador (js/modo-estatico.js)
+  if (MODO_ESTATICO) return chamarApiEstatica(caminho, opcoes);
+
+  let resposta, dados;
+  try {
+    resposta = await fetch('/api' + caminho, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opcoes,
+    });
+    dados = await resposta.json();
+  } catch (falha) {
+    // Sem servidor (site aberto como arquivos estáticos): troca para o modo estático
+    MODO_ESTATICO = true;
+    return chamarApiEstatica(caminho, opcoes);
+  }
   if (!resposta.ok) {
     const erro = new Error(dados.erro || 'Erro ao falar com o servidor');
     erro.status = resposta.status;
@@ -18,6 +28,39 @@ async function chamarApi(caminho, opcoes = {}) {
     throw erro;
   }
   return dados;
+}
+
+// ---------- Modo estático (GitHub Pages) ----------
+// No github.io (ou com ?estatico no endereço) o site não fala com o server.js:
+// carrega js/modo-estatico.js, que roda as mesmas rotas do servidor no navegador.
+let MODO_ESTATICO = location.hostname.endsWith('github.io') ||
+  new URLSearchParams(location.search).has('estatico');
+
+let carregandoModoEstatico = null;
+function carregarModoEstatico() {
+  if (window.SalaCertaEstatico) return Promise.resolve(window.SalaCertaEstatico);
+  if (!carregandoModoEstatico) {
+    carregandoModoEstatico = new Promise((resolver, rejeitar) => {
+      const script = document.createElement('script');
+      script.src = 'js/modo-estatico.js';
+      script.onload = () => resolver(window.SalaCertaEstatico);
+      script.onerror = () => rejeitar(new Error('Não foi possível carregar o modo estático'));
+      document.head.appendChild(script);
+    });
+  }
+  return carregandoModoEstatico;
+}
+
+async function chamarApiEstatica(caminho, opcoes) {
+  const estatico = await carregarModoEstatico();
+  const { status, corpo } = await estatico.chamar(caminho, opcoes);
+  if (status >= 400) {
+    const erro = new Error((corpo && corpo.erro) || 'Erro ao falar com o servidor');
+    erro.status = status;
+    erro.dados = corpo;
+    throw erro;
+  }
+  return corpo;
 }
 
 // ---------- Usuários (perfis de demonstração) ----------
@@ -184,7 +227,17 @@ function sairDoPerfil() {
 // Eventos: reserva:criada, reserva:alterada, aviso:novo, sala:problema, equipamento:pedido, achado:novo, demo:restaurada.
 // Se a tela não tratar 'demo:restaurada', a página recarrega.
 function ouvirTempoReal(acoes = {}) {
-  if (typeof io === 'undefined') return null; // socket.io.js não carregou
+  // Sem servidor: o tempo real funciona entre abas do mesmo navegador (BroadcastChannel)
+  if (MODO_ESTATICO || typeof io === 'undefined') {
+    MODO_ESTATICO = true;
+    const ligar = (estatico) => {
+      const socket = estatico.criarSocket();
+      for (const [evento, acao] of Object.entries(acoes)) socket.on(evento, acao);
+      if (!acoes['demo:restaurada']) socket.on('demo:restaurada', () => location.reload());
+    };
+    carregarModoEstatico().then(ligar).catch(console.error);
+    return null;
+  }
   const socket = io();
 
   for (const [evento, acao] of Object.entries(acoes)) {

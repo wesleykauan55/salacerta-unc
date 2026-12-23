@@ -1,0 +1,44 @@
+# Publica a pasta public/ no GitHub Pages a cada push na main.
+# O Pages só hospeda arquivos: o server.js não roda lá. Por isso o site
+# usa o modo estático (public/js/modo-estatico.js), que roda as rotas no
+# navegador e guarda os dados no localStorage de cada visitante.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      # Monta o site: public/ + cópia de server/ e data/ em servidor/
+      # (js/modo-estatico.js roda essas rotas no navegador, sem o server.js)
+      - name: Montar o site
+        run: |
+          mkdir -p _site/servidor
+          cp -r public/. _site/
+          cp -r server data _site/servidor/
+          (cd _site/servidor && find server data -type f \( -name '*.js' -o -name '*.json' \) | sort \
+            | python3 -c "import sys, json; print(json.dumps([l.strip() for l in sys.stdin]))" > manifesto.json)
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

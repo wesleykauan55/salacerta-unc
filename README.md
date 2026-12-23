@@ -228,3 +228,14 @@ Este é um **protótipo para apresentação**, não um sistema em produção:
 - O banco é um arquivo JSON, sem controle de acesso simultâneo.
 - Os dados de salas, rotas do modo calouro (rampas, escadas e elevadores) e o histórico de ocupação são **exemplos** e precisam ser trocados pelo levantamento real do campus.
 - "Baixar relatório PDF" usa a impressão do navegador ("Salvar como PDF").
+
+## Versão online (GitHub Pages)
+
+Demonstração sem instalar nada: **https://wesleykauan55.github.io/salacerta-unc/**
+
+O GitHub Pages não roda o `server.js`. Por isso, lá o site usa o **modo estático**
+(`public/js/modo-estatico.js`): as mesmas rotas de `server/` rodam no navegador e os
+dados ficam guardados no próprio navegador de cada visitante. O tempo real funciona
+entre abas do mesmo navegador; entre aparelhos diferentes, só com `npm run dev`.
+
+A publicação é automática a cada push na `main` (`.github/workflows/pages.yml`).
